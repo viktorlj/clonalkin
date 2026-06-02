@@ -48,21 +48,7 @@ def test_simulate_command_writes_files(tmp_path: Path) -> None:
 
 
 def test_unimplemented_command_errors_clearly() -> None:
-    result = runner.invoke(
-        app,
-        [
-            "compare",
-            "--sample-a",
-            "a.maf",
-            "--sample-b",
-            "b.maf",
-            "--assay",
-            "tumor-normal",
-            "--genome",
-            "grch38",
-            "--out",
-            "out",
-        ],
-    )
+    # `batch` is still a Phase-6 stub; it must fail clearly rather than silently.
+    result = runner.invoke(app, ["batch", "--manifest", "pairs.tsv", "--out-root", "out"])
     assert result.exit_code != 0
     assert isinstance(result.exception, NotImplementedError)

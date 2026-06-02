@@ -259,3 +259,42 @@ the shared-breakpoint signal demonstrable in the example reports.
 
 Related never reads LOW; independent never reads HIGH (a few borderline MODERATE from chance
 altered-bin overlap, which is honest). Fixtures regenerated with the new CN profiles.
+
+---
+
+## 2026-06-02 — Phase 5 (report & compare)
+
+### `report/html.py` — self-contained single-file report
+
+Pure stdlib + f-strings + hand-rolled inline SVG (no Jinja2, no matplotlib) so the same renderer
+runs on the CLI and in the browser (Pyodide). Output is one file with inline CSS and inline SVG —
+no external resources (test asserts no `src="http`, `href="http`, `<link>`, or `<script src>`).
+Sections follow §6 order; shared table sorted by `w_v` descending; genome-wide log2 track drawn as
+aligned per-chromosome SVG bands (gain red / loss blue / neutral grey). The clinical disclaimer and
+the germline "shared by construction" caveat are embedded; reference provenance (name + version)
+appears in the header and methods.
+
+- `result.json` = `PairResult.model_dump_json(indent=2)` — round-trips (the pipeline interface, §6).
+- `report/pdf.py` — optional, lazy-imports weasyprint; raises a clear actionable error if absent;
+  `compare` downgrades a `--format pdf` request to a warning rather than crashing.
+
+### `clonalkin compare` wired end-to-end (§7)
+
+Reads MAF/VCF (format inferred from extension) + optional `.seg`, loads the reference (`--reference`
+parquet, else the bundled fallback; `--reference none` also → bundled), classifies, scores, attaches
+CN concordance, and writes `report.html` / `result.json` / `report.pdf` per `--format`. `--gnomad`
+external annotation is accepted but deferred to Phase 8 (a notice is printed; `pop_af` from the input
+is used meanwhile).
+
+### Example reports (committed under `data/examples/*/`)
+
+| Example             | assay        | verdict       | P(related) | note                                       |
+|---------------------|--------------|---------------|------------|--------------------------------------------|
+| related             | tumor-normal | RELATED       | 1.000      | BF~1e33, CN HIGH, ~shared breakpoints       |
+| independent         | tumor-only   | INDEPENDENT   | 0.028      | CN LOW                                      |
+| low_power           | tumor-only   | INDETERMINATE | 1.000      | **gate overrides**: only 2 informative (<3) |
+| germline_confounded | tumor-only   | INDETERMINATE | 0.089      | shared germline+hotspots excluded; not RELATED |
+
+`low_power` is the key honesty demonstration: posterior is 1.000 yet the verdict is INDETERMINATE
+because only 2 informative variants clear the panel — the power gate refuses to manufacture
+confidence (§2.4).

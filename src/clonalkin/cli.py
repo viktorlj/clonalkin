@@ -51,7 +51,78 @@ def compare(  # one option per documented CLI flag (§7)
     out_format: str = typer.Option("html,json", "--format", help="html,json[,pdf]"),
 ) -> None:
     """Compare two tumour samples and emit a decision-support report."""
-    raise NotImplementedError("compare is implemented in Phase 5")
+    from clonalkin.classify import classify_sample
+    from clonalkin.models import ScoringConfig
+    from clonalkin.reference.frequencies import bundled_fallback, load_frequencies
+    from clonalkin.reference.known import bundled_known
+    from clonalkin.report.html import render_html
+    from clonalkin.scoring.copynumber import copy_number_concordance
+    from clonalkin.scoring.mutations import score_pair
+
+    config = ScoringConfig(
+        prior=prior,
+        min_informative=min_informative,
+        gnomad_af_threshold=gnomad_af_threshold,
+    )
+    if gnomad is not None:
+        typer.echo(
+            "note: --gnomad external annotation is deferred (Phase 8); using pop_af "
+            "from the input where present."
+        )
+
+    sa = _read_sample(sample_a, genome, assay, seg_a)
+    sb = _read_sample(sample_b, genome, assay, seg_b)
+
+    if reference is None or str(reference).lower() == "none":
+        frequencies = bundled_fallback()
+    else:
+        frequencies = load_frequencies(reference)
+    known = bundled_known()
+
+    ca = classify_sample(sa, config=config, frequencies=frequencies, known=known)
+    cb = classify_sample(sb, config=config, frequencies=frequencies, known=known)
+    result = score_pair(ca, cb, frequencies=frequencies, config=config)
+    if sa.segments and sb.segments:
+        cn = copy_number_concordance(sa.segments, sb.segments, config=config)
+        result = result.model_copy(update={"copy_number": cn})
+
+    out.mkdir(parents=True, exist_ok=True)
+    formats = {f.strip().lower() for f in out_format.split(",") if f.strip()}
+
+    if "json" in formats:
+        (out / "result.json").write_text(result.model_dump_json(indent=2))
+    html = ""
+    if "html" in formats or "pdf" in formats:
+        html = render_html(result, segments_a=sa.segments, segments_b=sb.segments)
+    if "html" in formats:
+        (out / "report.html").write_text(html)
+    if "pdf" in formats:
+        from clonalkin.report.pdf import render_pdf
+
+        try:
+            render_pdf(html, out / "report.pdf")
+        except RuntimeError as exc:
+            typer.echo(f"warning: skipping PDF — {exc}")
+
+    typer.echo(
+        f"{result.verdict.value.upper()} — P(related)={result.posterior:.3f}, "
+        f"BF={result.bayes_factor:.3g}, informative={result.n_informative}. "
+        f"Wrote {sorted(formats)} to {out}"
+    )
+
+
+def _read_sample(
+    path: Path, genome: Genome, assay: AssayType, seg: Path | None
+):  # -> SampleVariants
+    """Read a per-sample MAF/VCF (format inferred from extension) plus optional .seg."""
+    from clonalkin.io.maf import read_maf
+    from clonalkin.io.seg import read_seg
+    from clonalkin.io.vcf import read_vcf
+
+    segments = read_seg(seg) if seg is not None else []
+    is_vcf = path.suffix.lower() == ".vcf" or path.name.lower().endswith(".vcf.gz")
+    reader = read_vcf if is_vcf else read_maf
+    return reader(path, genome=genome, assay=assay, segments=segments)
 
 
 @app.command()

@@ -1,0 +1,110 @@
+{
+  "sample_a": "sample_a",
+  "sample_b": "sample_b",
+  "assay": "tumor-only",
+  "verdict": "indeterminate",
+  "posterior": 0.9999999999974554,
+  "bayes_factor": 392971047090.22754,
+  "explain_score": 25.70460215118822,
+  "n_shared": 3,
+  "n_private_a": 0,
+  "n_private_b": 0,
+  "n_informative": 2,
+  "power_note": "Indeterminate — insufficient power: 2 informative somatic variant(s) (shared+private, excluding hotspots); 3 required. Panel too small to decide for this pair.",
+  "shared": [
+    {
+      "key": "3:213078001:G:C",
+      "gene": "PTPRD",
+      "hgvsp": null,
+      "vaf_a": 0.377431906614786,
+      "vaf_b": 0.377431906614786,
+      "f_v": 0.00001,
+      "weight": 11.407564949312402,
+      "is_hotspot": false,
+      "shared": true
+    },
+    {
+      "key": "14:63549173:A:G",
+      "gene": "APC",
+      "hgvsp": null,
+      "vaf_a": 0.38738738738738737,
+      "vaf_b": 0.38738738738738737,
+      "f_v": 0.00001,
+      "weight": 11.407564949312402,
+      "is_hotspot": false,
+      "shared": true
+    },
+    {
+      "key": "12:25398284:C:T",
+      "gene": "KRAS",
+      "hgvsp": "p.G12D",
+      "vaf_a": 0.3210227272727273,
+      "vaf_b": 0.3210227272727273,
+      "f_v": 0.050044995500449954,
+      "weight": 2.8894722525634147,
+      "is_hotspot": true,
+      "shared": true
+    }
+  ],
+  "private_a": [],
+  "private_b": [],
+  "germline": [
+    {
+      "key": "3:37067240:G:A",
+      "gene": "MLH1",
+      "hgvsp": "p.Q197*",
+      "vaf_a": 0.5029239766081871,
+      "vaf_b": 0.5029239766081871,
+      "f_v": 0.00001,
+      "weight": 11.407564949312402,
+      "is_hotspot": false,
+      "shared": true
+    },
+    {
+      "key": "4:56834522:A:T",
+      "gene": "KIT",
+      "hgvsp": null,
+      "vaf_a": 0.5013623978201635,
+      "vaf_b": 0.5013623978201635,
+      "f_v": 0.00001,
+      "weight": 11.407564949312402,
+      "is_hotspot": false,
+      "shared": true
+    }
+  ],
+  "chip_flagged": [],
+  "copy_number": {
+    "pearson": 0.9824131191745118,
+    "spearman": 0.9047928337865924,
+    "altered_weighted_corr": 0.9881074528802474,
+    "jaccard": 1.0,
+    "shared_breakpoints": 25,
+    "n_bins": 2873,
+    "level": "high"
+  },
+  "config": {
+    "theta": 0.9,
+    "f_min": 0.00001,
+    "max_weight": 12.0,
+    "prior": 0.5,
+    "psi_prior_alpha": 1.0,
+    "psi_prior_beta": 1.0,
+    "psi_grid_size": 2000,
+    "p_related": 0.95,
+    "p_independent": 0.05,
+    "min_informative": 3,
+    "gnomad_af_threshold": 0.001,
+    "chip_vaf_threshold": 0.1,
+    "cn_log2_threshold": 0.3,
+    "cn_breakpoint_window": 10000,
+    "cn_bin_size": 1000000,
+    "seed": 0
+  },
+  "provenance": {
+    "clonalkin_version": "0.1.0",
+    "genome": "grch37",
+    "reference_name": "bundled-fallback",
+    "reference_version": "v1",
+    "gnomad_version": null
+  }
+}

@@ -182,3 +182,31 @@ statistic; raw Pearson over a mostly-flat genome would be dominated by the neutr
 **Next steps.** Phase 5: `report/html.py` (self-contained single file, §6 section order, shared
 table sorted by w_v), then `result.json`, optional `report/pdf.py`, and wire `clonalkin compare`
 end-to-end to generate the four example reports.
+
+---
+
+## 2026-06-02 — Phase 5 (report & compare)
+
+**Objective.** Self-contained HTML report (§6 order, shared table sorted by w_v), `result.json`,
+optional PDF, and `clonalkin compare` end-to-end producing the four example reports.
+
+**What was built.**
+- `report/html.py`: `render_html(result, *, segments_a, segments_b)` — pure stdlib + f-strings +
+  hand-rolled inline SVG genome-wide log2 track (no Jinja2/matplotlib → Pyodide-safe, no external
+  resources). All §6 sections, disclaimer + germline caveat embedded, provenance in header/methods.
+- `report/pdf.py`: optional `render_pdf` (lazy weasyprint; clear error if absent).
+- `clonalkin compare` wired: read MAF/VCF (+seg), load reference or bundled fallback, classify,
+  score, attach CN concordance, write html/json/(pdf). `--gnomad` accepted but deferred (Phase 8).
+- Generated + committed the four example reports under `data/examples/*/`.
+
+**Results.** 106 tests pass (21 new); ruff + format + pyright clean. Example verdicts: related→
+RELATED (P=1.000, BF~1e33, CN HIGH), independent→INDEPENDENT (0.028, CN LOW), low_power→
+INDETERMINATE (P=1.000 but only 2 informative → power gate overrides), germline_confounded→
+INDETERMINATE (0.089; shared germline+hotspots excluded, not RELATED).
+
+**Interpretation.** End-to-end pipeline works on synthetic data and the report communicates the
+"why" (sorted weights, explicit caveats, power line). `low_power` is the clearest honesty demo: a
+posterior of 1.000 is still reported INDETERMINATE because the panel cleared only 2 markers.
+
+**Next steps.** Phase 6: `clonalkin batch --manifest pairs.tsv` — parallel, resumable, per-pair
+status, never crash the run on one bad pair, meaningful exit codes, deterministic.

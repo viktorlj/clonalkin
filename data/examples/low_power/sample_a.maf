@@ -2,9 +2,6 @@
 Hugo_Symbol	Chromosome	Start_Position	End_Position	Reference_Allele	Tumor_Seq_Allele2	Variant_Classification	HGVSp_Short	t_depth	t_ref_count	t_alt_count	gnomAD_AF	Tumor_Sample_Barcode
 APC	14	63549173	63549173	A	G	Missense_Mutation		333	204	129		sample_a
 PTPRD	3	213078001	213078001	G	C	Missense_Mutation		257	160	97		sample_a
-PTPRD	13	181617923	181617923	T	C	Missense_Mutation		229	174	55		sample_a
-RB1	20	70252980	70252980	T	A	Missense_Mutation		169	130	39		sample_a
-RNF43	4	75356641	75356641	A	T	Missense_Mutation		315	269	46		sample_a
 KRAS	12	25398284	25398284	C	T	Missense_Mutation	p.G12D	352	239	113		sample_a
 MLH1	3	37067240	37067240	G	A	Nonsense_Mutation	p.Q197*	171	85	86	0.0002	sample_a
 KIT	4	56834522	56834522	A	T	Missense_Mutation		367	183	184	0.08765145689615968	sample_a
