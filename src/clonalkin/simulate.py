@@ -213,8 +213,13 @@ def simulate_pair(
 
     Each sample carries ``n_shared + n_private`` somatic variants. In ``related``
     mode the ``n_shared`` trunk variants are identical across samples; in
-    ``independent`` mode all somatic loci are disjoint. Injected germline and
-    hotspot variants are shared in both modes.
+    ``independent`` mode all somatic loci are disjoint.
+
+    Shared **hotspots** (somatic events) are injected in both assay types. Shared
+    **germline** (common SNPs + rare pathogenic predisposition) is injected **only for
+    tumour-only** data: with a matched normal those are subtracted upstream, so a
+    realistic tumour-normal somatic call set is germline-free. This is why the
+    germline-confounding scenario is a tumour-only concern (§3.1).
     """
     if mode not in ("related", "independent"):
         raise ValueError(f"mode must be 'related' or 'independent', got {mode!r}")
@@ -223,11 +228,18 @@ def simulate_pair(
 
     rng = np.random.default_rng(seed)
     used: set[tuple[str, int]] = set()
+    inject_germline = assay is AssayType.TUMOR_ONLY
 
     # --- shared confounders (same objects in both samples) ---
     hotspots = [_make_hotspot(rng, _HOTSPOTS[i]) for i in range(n_hotspots)]
-    pathogenic = [_make_pathogenic(rng, _PATHOGENIC[i]) for i in range(n_pathogenic)]
-    common_germ = [_make_common_germline(rng, used) for _ in range(n_germline)]
+    pathogenic = (
+        [_make_pathogenic(rng, _PATHOGENIC[i]) for i in range(n_pathogenic)]
+        if inject_germline
+        else []
+    )
+    common_germ = (
+        [_make_common_germline(rng, used) for _ in range(n_germline)] if inject_germline else []
+    )
     for v in hotspots + pathogenic:
         used.add((v.chrom, v.pos))
     confounders = hotspots + pathogenic + common_germ

@@ -105,3 +105,46 @@ Phase 8; it inflates rarity for off-panel loci, which Phase 3 calibration must k
 layer, then the rigorous Ostrovnaya-2015 marginal-likelihood/LRT → Bayes factor → posterior +
 verdict + power gate; calibration over simulations; prove shared germline/hotspots don't flip an
 independent pair.
+
+---
+
+## 2026-06-02 — Phase 3 (scoring & verdict)
+
+**Objective.** Implement `scoring/mutations.py`: explainable additive layer, rigorous
+marginal-likelihood Bayes factor, posterior + verdict + power gate; demonstrate calibration and that
+the confounders don't flip the verdict.
+
+**Approach.** TDD. Designed the rigorous layer as an Ostrovnaya-style marginal-likelihood BF with a
+latent truncal-sharing parameter `psi` (H_I nested at `psi=0`), integrated over a Beta prior in
+log-space. Full model + equations documented in the module docstring and `findings.md`.
+
+**What was built.**
+- `ScoringConfig` gained `psi_prior_alpha/beta` and `psi_grid_size`.
+- `scoring/mutations.py`: `score_pair(classified_a, classified_b, *, frequencies, config)` →
+  `PairResult`. Explainable `w_v=log(theta/f_v)` (capped); rigorous BF via `a=p/(2−p)` per-locus
+  conditioning and numerical ψ-integration; posterior via log-odds; verdict + hard power gate
+  (`n_informative` = somatic union minus hotspots); builds sorted shared / private / germline / CHIP
+  evidence rows and provenance. numpy-only (Pyodide-safe).
+
+**Key correctness finding.** An independent tumour-normal pair initially scored RELATED. Root cause:
+the simulator injected shared common germline into tumour-normal samples, which `classify` (correctly
+trusting the matched-normal filter, §3.1) treated as shared rare somatic → BF exploded. Fix: the
+simulator now injects germline only for **tumour-only** assays (matched-normal subtracts germline in
+reality). This made the germline-confounding scenario a tumour-only concern, exactly per §3.1.
+Regenerated example fixtures accordingly.
+
+**Results.** 85 tests pass (12 new); ruff + format + pyright clean. Calibration over 40 pairs/condition
+(table in `findings.md`): related→RELATED (~1.0), independent→INDEPENDENT (~0.028), confounded
+independent (3 germline + 2 pathogenic + 2 hotspots, TO)→INDETERMINATE (~0.052) — never RELATED. The
+explainable and rigorous layers rank-agree (Spearman > 0.8). Bumped the bundled hotspot `f_v` to a
+realistic ~5%.
+
+**Interpretation.** The verdict driver behaves as intended: rare shared variants drive relatedness,
+hotspots are nearly inert, private counts pull toward independence, germline/CHIP are excluded. The
+honest INDETERMINATE for "independent + shared hotspots" is a feature, not a miss. Two caveats carry
+forward: (1) bundled-table posteriors depend only on counts (no per-locus frequency variation) until a
+real GENIE table is built; (2) the `f_v` coverage-denominator simplification (Phase-2 TODO) still
+applies. Both feed the Phase-8 cross-check vs R `Clonality`, for which the interface + knobs are noted.
+
+**Next steps.** Phase 4: `scoring/copynumber.py` — binned log2 correlation, gain/loss Jaccard,
+shared-breakpoint detection, kept as a separate evidence channel (no BF multiplication).

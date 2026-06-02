@@ -148,9 +148,10 @@ def bundled_fallback() -> FrequencyTable:
     Only the canonical hotspots carry a meaningful (elevated) ``f_v``; everything else
     falls to the floor. Real per-variant frequencies require ``make-reference``.
     """
-    # Approximate cohort recurrence for the bundled hotspots.
+    # Approximate cohort recurrence for the bundled hotspots (~5%, realistic for
+    # canonical pan-cancer hotspots and far above the floor).
     n_covered = 10_000
-    count = 200  # ~2% — modest but far above the floor
+    count = 500
     entry: _Entry = (count, n_covered)
     exact: dict[str, _Entry] = dict.fromkeys(HOTSPOT_KEYS, entry)
     aa: dict[str, _Entry] = {

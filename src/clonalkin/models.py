@@ -190,6 +190,13 @@ class ScoringConfig(BaseModel):
     # Prior P(H_R) (§2.3).
     prior: float = Field(default=0.5, gt=0.0, lt=1.0)
 
+    # Beta prior on the latent truncal-sharing fraction psi in the rigorous marginal
+    # likelihood (§2.3). Beta(1,1) = uniform; H_I is nested at psi=0.
+    psi_prior_alpha: float = Field(default=1.0, gt=0.0)
+    psi_prior_beta: float = Field(default=1.0, gt=0.0)
+    # Grid resolution for the 1-D numerical integration over psi.
+    psi_grid_size: int = Field(default=2000, ge=64)
+
     # Verdict thresholds on the posterior (§2.4).
     p_related: float = Field(default=0.95, gt=0.5, lt=1.0)
     p_independent: float = Field(default=0.05, gt=0.0, lt=0.5)

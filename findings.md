@@ -158,3 +158,62 @@ denominator). This **inflates rarity** for loci not on every panel, overstating 
 per-locus panel-aware coverage needs GENIE's `genomic_information` + `data_clinical_sample` tables;
 deferred to Phase 8 with the real GENIE v18 export. Flagged here so the rigorous-scoring calibration
 in Phase 3 is interpreted with this in mind.
+
+---
+
+## 2026-06-02 — Phase 3 (scoring & verdict)
+
+### The rigorous Bayes factor (Ostrovnaya-style marginal likelihood)
+
+`scoring/mutations.py` implements two layers over the **somatic** shared/private sets:
+
+- **Explainable layer**: additive `w_v = log(theta / f_v)` per shared variant (capped at
+  `max_weight`); `explain_score = Σ w_v`. This is the readable "why" column.
+- **Rigorous layer (drives the verdict)**: a marginal-likelihood Bayes factor that models *both*
+  shared and private loci against background frequencies. For each locus mutated in ≥1 tumour with
+  per-tumour occurrence `p = f_v` (clamped), the coincidental-sharing probability under independence
+  conditioned on "mutated in ≥1" is `a = p/(2−p)`. Under relatedness a latent truncal-sharing
+  fraction `psi` is added: `P_R(shared) = psi + (1−psi)·a`, `P_R(private) = (1−psi)(1−a)`. H_I is
+  nested at `psi = 0`. `BF = ∫₀¹ [L_R(psi)/L_I]·Beta(psi;α,β) dpsi`, integrated numerically in
+  log-space (overflow-safe; posterior via log-odds so astronomically large BFs stay finite).
+
+**Why this resists the confounders (no double-counting):** sharing a *hotspot* is already expected
+under H_I (large `a`), so it barely moves the BF; sharing a *rare* variant is highly unexpected
+under H_I (tiny `a`), so it moves it a lot. Private variants pull `psi` (and the BF) down, which is
+why many-private/few-shared correctly favours independence. The explainable and rigorous layers
+**rank-agree** (tested, Spearman > 0.8 across mixed pairs).
+
+**Power gate (§2.4):** `n_informative` = somatic union variants excluding hotspots. Below
+`min_informative` → `INDETERMINATE — insufficient power`, regardless of posterior.
+
+**TODO (Phase 8):** cross-validate this BF against the R `Clonality` package on identical inputs.
+Interface: `score_pair` + the per-locus `f_v` table; the documented knobs to reconcile are the
+`psi` Beta prior and the `a = p/(2−p)` conditioning.
+
+### Calibration (40 simulated pairs/condition, bundled fallback table)
+
+| Condition                                   | verdict        | posterior |
+|---------------------------------------------|----------------|-----------|
+| related, TN (8 shared, 20 private, 1 hot)   | RELATED ×40    | ~1.000    |
+| independent, TN (8/20, 1 hot)               | INDEPENDENT ×40| ~0.028    |
+| independent, TO + 3 germ + 2 path + 2 hot   | INDETERMINATE  | ~0.052    |
+| related, TN, low signal (3 shared, 30 priv) | RELATED        | ~1.000    |
+
+Related pairs never flip to INDEPENDENT; **confounded independent pairs never flip to RELATED**
+(the two shared hotspots only nudge the posterior from ~0.028 to ~0.052, i.e. honest
+INDETERMINATE — the model declines to confidently call independence when canonical hotspots are
+shared, rather than being fooled into relatedness). With the **bundled** fallback table all
+non-hotspot somatic variants share `f_v = f_min`, so the posterior depends only on the *counts*
+(`n_shared`, `n_private`, `n_hotspots`) — hence identical values across seeds. A real GENIE table
+will introduce per-locus frequency variation; recalibrate then (Phase 8).
+
+### Realism fix to the simulator (important)
+
+`simulate_pair` now injects shared **germline** (common SNPs + pathogenic predisposition) **only for
+tumour-only** assays. Rationale: with a matched normal, germline is subtracted upstream, so a
+realistic tumour-normal *somatic* call set is germline-free — and `classify` (per §3.1) trusts that
+filter. Previously injecting germline into tumour-normal pairs made `classify` treat shared common
+germline as shared rare somatic, which flipped independent pairs to RELATED. The germline-confounding
+scenario is therefore inherently a **tumour-only** concern, matching §3.1. Hotspots (real somatic
+events) are still injected in both assays. Example fixtures regenerated accordingly (the
+tumour-normal `related` example now has no germline section; `germline_confounded` is tumour-only).
