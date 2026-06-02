@@ -1,0 +1,34 @@
+#version 2.4
+Hugo_Symbol	Chromosome	Start_Position	End_Position	Reference_Allele	Tumor_Seq_Allele2	Variant_Classification	HGVSp_Short	t_depth	t_ref_count	t_alt_count	gnomAD_AF	Tumor_Sample_Barcode
+ARID1A	18	180725292	180725292	G	T	Missense_Mutation		267	152	115		sample_b
+APC	9	145238200	145238200	A	T	Missense_Mutation		352	180	172		sample_b
+SMAD4	14	134250525	134250525	A	G	Missense_Mutation		306	167	139		sample_b
+APC	13	69426702	69426702	G	A	Missense_Mutation		296	201	95		sample_b
+FBXW7	19	161017035	161017035	C	A	Missense_Mutation		257	138	119		sample_b
+RB1	12	196388940	196388940	G	A	Missense_Mutation		179	128	51		sample_b
+FBXW7	14	58718423	58718423	C	G	Missense_Mutation		300	157	143		sample_b
+RNF43	14	20859864	20859864	G	C	Missense_Mutation		361	224	137		sample_b
+SMAD4	9	166270914	166270914	C	T	Missense_Mutation		326	212	114		sample_b
+RB1	21	93745665	93745665	C	G	Missense_Mutation		155	130	25		sample_b
+FBXW7	3	177226212	177226212	C	T	Missense_Mutation		343	211	132		sample_b
+APC	13	101409801	101409801	C	T	Missense_Mutation		312	248	64		sample_b
+APC	21	41875146	41875146	G	T	Missense_Mutation		319	268	51		sample_b
+NF1	11	53645580	53645580	G	C	Missense_Mutation		370	198	172		sample_b
+ARID1A	3	42364605	42364605	A	T	Missense_Mutation		357	293	64		sample_b
+RNF43	22	162539851	162539851	T	G	Missense_Mutation		331	296	35		sample_b
+RNF43	20	65215761	65215761	G	A	Missense_Mutation		209	165	44		sample_b
+RNF43	2	154352689	154352689	A	G	Missense_Mutation		324	195	129		sample_b
+ARID1A	7	42523907	42523907	T	A	Missense_Mutation		398	281	117		sample_b
+SMAD4	21	45691413	45691413	A	C	Missense_Mutation		268	203	65		sample_b
+RB1	15	147557194	147557194	T	C	Missense_Mutation		208	121	87		sample_b
+APC	2	216269051	216269051	G	T	Missense_Mutation		216	165	51		sample_b
+FBXW7	1	55292620	55292620	T	A	Missense_Mutation		192	104	88		sample_b
+NF1	4	69116056	69116056	G	T	Missense_Mutation		397	289	108		sample_b
+RNF43	22	82222740	82222740	A	T	Missense_Mutation		299	151	148		sample_b
+PTPRD	10	30423435	30423435	A	C	Missense_Mutation		239	193	46		sample_b
+SMAD4	2	125384207	125384207	A	T	Missense_Mutation		305	256	49		sample_b
+NF1	11	129382080	129382080	G	T	Missense_Mutation		256	205	51		sample_b
+KRAS	12	25398284	25398284	C	T	Missense_Mutation	p.G12D	359	244	115		sample_b
+MLH1	3	37067240	37067240	G	A	Nonsense_Mutation	p.Q197*	215	107	108	0.0002	sample_b
+EGFR	3	71637875	71637875	C	T	Missense_Mutation		262	131	131	0.2900402103862616	sample_b
+EGFR	18	174854526	174854526	T	A	Missense_Mutation		370	185	185	0.15998774716241526	sample_b

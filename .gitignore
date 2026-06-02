@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# clonalkin: never commit large genomic data / built references / caches
+*.h5ad
+*.bam
+*.cram
+*.fasta
+*.fa
+*.gz
+# Built reference frequency tables (rebuild with `clonalkin make-reference`)
+/reference/*.parquet
+genie_freq.parquet
+# Scratch outputs
+/out/
+/results/
+/sim/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,66 @@
+[project]
+name = "clonalkin"
+version = "0.1.0"
+description = "Clonal kinship between two tumours from panel sequencing — molecular-pathology decision support."
+readme = "README.md"
+authors = [
+    { name = "viktorlj", email = "viktor.ljungstrom@igp.uu.se" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.4.6",
+    "polars>=1.41.2",
+    "pydantic>=2",
+    "typer>=0.26.5",
+]
+
+[project.scripts]
+clonalkin = "clonalkin.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.11,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.155.1",
+    "pyright>=1.1.410",
+    "pytest>=9.0.3",
+    "ruff>=0.15.15",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Pragmatic-but-strict default set.
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "B008",  # function call in default arg — typer uses this idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+filterwarnings = ["error"]

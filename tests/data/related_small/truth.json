@@ -1,0 +1,18 @@
+{
+  "mode": "related",
+  "shared_somatic_keys": [
+    "10:139810303:G:T",
+    "18:81984823:C:G",
+    "8:237350435:C:A"
+  ],
+  "germline_common_keys": [
+    "16:215331312:G:T",
+    "7:219029566:A:C"
+  ],
+  "germline_pathogenic_keys": [
+    "3:37067240:G:A"
+  ],
+  "hotspot_keys": [
+    "12:25398284:C:T"
+  ]
+}

@@ -1,0 +1,95 @@
+# findings.md — clonalkin
+
+Validated conclusions, design decisions, benchmark numbers, and gotchas. Append as the project
+grows; keep entries dated.
+
+---
+
+## 2026-06-02 — Phase 0 + Phase 1
+
+### Synthetic generative model (`simulate.py`) — the ground truth
+
+`simulate_pair(mode, ...)` produces two `SampleVariants` plus the exact key sets that define the
+truth. This is what every later phase is validated against, so the contract is fixed here:
+
+- **Each sample carries `n_shared + n_private` somatic SNVs** drawn at unique random autosomal loci
+  (no accidental key collisions: a shared `used` position set is threaded through generation).
+- **`related`**: the `n_shared` *trunk* variants are byte-identical (same keys, deep-copied objects)
+  in both samples; `n_private` differ per sample. Trunk VAFs are higher (clonal, U(0.30–0.50));
+  private VAFs lower (subclonal, U(0.08–0.30)).
+- **`independent`**: all somatic loci are disjoint by construction → `shared_somatic_keys == ∅`.
+- **Injected shared confounders in BOTH modes** (this is the point — they must not fake clonality):
+  - `n_germline` **common germline SNPs**: high `pop_af` (U(0.05–0.45)), random loci. Caught by the
+    gnomAD AF filter (§3.1).
+  - `n_pathogenic` **rare pathogenic predisposition variants**: fixed loci in Lynch/LFS/FAP/BRCA
+    genes (`MLH1, BRCA1, APC, TP53`), low `pop_af` (5e-5–3e-4), `clinical_significance="Pathogenic"`.
+    These are *not* caught by AF (they are rare) — they must be routed by clinical-significance /
+    known-gene logic (Phase 2). This is the dangerous case from §1.
+  - `n_hotspots` **recurrent hotspots**: fixed loci (`KRAS G12D, BRAF V600E, PIK3CA E545K,
+    TP53 R175H`), `is_hotspot=True`. Shared yet weak evidence (down-weighted via `f_v`, §2.2).
+- **Copy number** is always generated (one coarse segment per autosome). `related` pairs share a
+  per-chromosome gain/loss level with small correlated jitter (σ=0.05); `independent` pairs are
+  uncorrelated (N(0, 0.4)). Writing to disk is gated by `write_pair(..., with_seg=)`.
+- **Deterministic** given `seed` (numpy `default_rng`). Verified by test.
+
+Hotspot/predisposition coordinates are approximate GRCh37 positions chosen for realism; for v1 the
+*exact* coordinates only need to be internally consistent (the Phase-2 bundled known-variant table
+will recognise these same loci). **TODO (Phase 2):** make the bundled predisposition/hotspot table
+contain exactly `simulate._PATHOGENIC` and `_HOTSPOTS` so classify recognises them end-to-end.
+
+Committed example pairs (`data/examples/`): `related`, `independent`, `low_power`,
+`germline_confounded`. Small test fixture: `tests/data/related_small`, guarded against drift by
+`tests/test_fixtures.py`.
+
+### Variant normalisation — canonical key (`io/normalize.py`)
+
+Matching uses string-equality of a canonical key `CHROM:POS:REF:ALT`. Construction:
+
+1. `normalize_chrom`: drop `chr` prefix, upper-case, unify `M`/`chrM` → `MT`.
+2. `normalize_alleles`: **anchor-free parsimony trim** — strip shared suffix bases, then shared
+   prefix bases (advancing POS per trimmed prefix base). Either allele may become empty for pure
+   indels; rendered as `-` in the key.
+   - SNV/MNV → `1:100:A:T`
+   - deletion → empty alt, e.g. `17:7577100:AT:-`
+   - insertion → empty ref, e.g. `7:55248001:-:TTG`
+
+**GOTCHA — left-alignment is NOT done.** Pure trimming is provably representation-invariant for
+substitutions/MNVs and for indels whose boundary base is not part of a flanking repeat. Fully
+resolving an indel inside a tandem repeat / homopolymer (e.g. *where* in a run of A's an inserted A
+"really" sits) requires **left-alignment against the reference FASTA**, which we do not load.
+Counter-example found by hypothesis: `ins A at 100` vs the same call padded into an upstream `A`
+normalises to pos 99 vs 100. clonalkin instead relies on **uniform calling of both samples** (same
+caller + reference → same representation), which README must recommend (§3.4). The property test
+`test_normalize_property.py` is therefore scoped to primitive cores (distinct first/last base),
+the regime where invariance holds exactly. Revisit if cross-caller indel matching becomes a real
+requirement → would need a reference-FASTA left-align step (out of the pure Pyodide core, or a
+bundled per-locus repeat table).
+
+### MAF ↔ VCF indel coordinate reconciliation
+
+The two formats disagree on indel coordinates; reconciled so the **same indel collapses to one key**
+across formats (proved by `test_indel_matching_invariant_across_maf_and_vcf`):
+
+- **MAF deletion**: `Start_Position` = first deleted base = anchor-free POS. No adjustment.
+- **MAF insertion**: `Start_Position` = base *before* the insertion; anchor-free POS = `Start + 1`.
+  The MAF parser applies the `+1` when `Reference_Allele` is a null token (`-`).
+- **VCF (any indel)**: anchored (REF/ALT share an anchor base); plain `normalize_alleles(POS, REF,
+  ALT)` trims the anchor away — no special-casing.
+
+### Writer conventions / gotchas
+
+- **VCF indel writing uses a synthetic `N` anchor base** (no reference FASTA loaded). Because the
+  anchor is identical in REF and ALT it is trimmed on re-parse, so keys round-trip. Real VCFs carry
+  the true anchor and parse identically. Synthetic data only.
+- **MAF writer adds a `gnomAD_AF` column** so `pop_af` survives round-trip (needed for tumour-only
+  germline detection). Empty cells are written unquoted (`quote_style="never"`).
+- Variant model stores **canonical (normalised, anchor-free) coordinates**, not raw input coords;
+  human-readable display is via `gene`/`hgvsp`. (Updated the model docstring to match reality.)
+
+### Open / deferred
+
+- **polars-under-Pyodide is UNVERIFIED.** Decision deferred to Phase 7 (§4 says verify early). The
+  numeric core is numpy-only and parsers are thin, so swapping polars for a JS/Pyodide parser in the
+  web build is feasible if polars is heavy. **TODO:** test `polars` wheel availability in Pyodide
+  before committing the client-side path.
+- Cross-check of the rigorous scorer vs R `Clonality` — Phase 8.
