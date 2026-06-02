@@ -148,3 +148,37 @@ applies. Both feed the Phase-8 cross-check vs R `Clonality`, for which the inter
 
 **Next steps.** Phase 4: `scoring/copynumber.py` — binned log2 correlation, gain/loss Jaccard,
 shared-breakpoint detection, kept as a separate evidence channel (no BF multiplication).
+
+---
+
+## 2026-06-02 — Phase 4 (copy-number concordance)
+
+**Objective.** Implement `scoring/copynumber.py` (§2.5) as a separate supporting channel: binned
+log2 correlation (Pearson/Spearman + altered-bin-weighted), gain/loss Jaccard, shared-breakpoint
+detection — never multiplied into the mutation BF.
+
+**Approach.** TDD. Fix-bin the genome, midpoint-assign segment log2 per bin, compute metrics over
+bins covered in both samples; detect shared breakpoints from coinciding internal segment junctions.
+
+**What was built.**
+- `ScoringConfig.cn_bin_size` (default 1 Mb).
+- `scoring/copynumber.py`: `copy_number_concordance(...)` → `CopyNumberMetrics` (Pearson, Spearman,
+  altered-bin-weighted correlation, concordant gain/loss Jaccard, shared-breakpoint count, n_bins,
+  qualitative `ConcordanceLevel`). numpy-only, pure.
+- **Simulator CN upgraded** to a realistic profile model (per-chromosome breakpoints + levels;
+  related pairs share a CN skeleton with small jitter, independent draw disjoint profiles), because
+  the old one-segment-per-chromosome model gave too few independent values for meaningful
+  correlation. Example fixtures regenerated.
+
+**Results.** 94 tests pass (9 new); ruff + format + pyright clean. CN separation over 20 pairs/
+condition (table in `findings.md`): related median Pearson 0.987, ~21 shared breakpoints, all HIGH;
+independent median Pearson −0.002, 0 shared breakpoints, mostly LOW (never HIGH).
+
+**Interpretation.** The CN channel cleanly separates related from independent and surfaces shared
+focal breakpoints (the hard-to-fake signal), while remaining architecturally independent of the
+mutation verdict — exactly the §2.5 contract. The altered-bin-weighted correlation is the key
+statistic; raw Pearson over a mostly-flat genome would be dominated by the neutral baseline.
+
+**Next steps.** Phase 5: `report/html.py` (self-contained single file, §6 section order, shared
+table sorted by w_v), then `result.json`, optional `report/pdf.py`, and wire `clonalkin compare`
+end-to-end to generate the four example reports.

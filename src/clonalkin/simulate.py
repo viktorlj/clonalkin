@@ -20,6 +20,7 @@ The module is pure/numpy (Pyodide-safe); writing to disk lives in
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 
@@ -173,27 +174,78 @@ def _make_common_germline(rng: np.random.Generator, used: set[tuple[str, int]]) 
     )
 
 
-def _make_segments(
-    rng: np.random.Generator, sample_id: str, shared_levels: dict[str, float] | None
+# Approximate GRCh38 autosome lengths (bp), chr1..chr22.
+_CHROM_LEN: dict[str, int] = dict(
+    zip(
+        _AUTOSOMES,
+        (
+            248_956_422,
+            242_193_529,
+            198_295_559,
+            190_214_555,
+            181_538_259,
+            170_805_979,
+            159_345_973,
+            145_138_636,
+            138_394_717,
+            133_797_422,
+            135_086_622,
+            133_275_309,
+            114_364_328,
+            107_043_718,
+            101_991_189,
+            90_338_345,
+            83_257_441,
+            80_373_285,
+            58_617_616,
+            64_444_167,
+            46_709_983,
+            50_818_468,
+        ),
+        strict=True,
+    )
+)
+
+# Per-segment log2 levels: mostly neutral, with occasional focal gains/losses.
+_CN_LEVELS = (0.0, 0.0, 0.0, 0.0, 0.5, -0.5, 0.7, -0.6)
+
+# A profile is chrom -> list of (start, end, level) segments.
+_Profile = dict[str, list[tuple[int, int, float]]]
+
+
+def _random_profile(rng: np.random.Generator) -> _Profile:
+    """A random per-chromosome segmentation with 0-2 internal breakpoints each."""
+    profile: _Profile = {}
+    for chrom, length in _CHROM_LEN.items():
+        n_internal = int(rng.integers(0, 3))
+        cuts = sorted({int(rng.integers(5_000_000, length - 5_000_000)) for _ in range(n_internal)})
+        bounds = [1, *cuts, length]
+        segs: list[tuple[int, int, float]] = []
+        for start, end in itertools.pairwise(bounds):
+            level = float(_CN_LEVELS[int(rng.integers(0, len(_CN_LEVELS)))])
+            segs.append((start, end + 1, level))
+        profile[chrom] = segs
+    return profile
+
+
+def _profile_to_segments(
+    profile: _Profile, sample_id: str, rng: np.random.Generator, jitter: float
 ) -> list[CopySegment]:
-    """One coarse segment per autosome; if ``shared_levels`` is given, anchor to it."""
+    """Materialise a profile into CopySegments, adding small per-sample level jitter."""
     segs: list[CopySegment] = []
-    for i, chrom in enumerate(_AUTOSOMES):
-        if shared_levels is not None:
-            base = shared_levels[chrom]
-            mean = float(base + rng.normal(0, 0.05))  # related: correlated jitter
-        else:
-            mean = float(rng.normal(0, 0.4))  # independent
-        segs.append(
-            CopySegment(
-                sample_id=sample_id,
-                chrom=chrom,
-                start=1 + i * 1000,
-                end=(i + 1) * 1_000_000,
-                num_mark=int(rng.integers(50, 300)),
-                seg_mean=round(mean, 4),
+    for chrom, chrom_segs in profile.items():
+        for start, end, level in chrom_segs:
+            mean = level + (float(rng.normal(0, jitter)) if jitter else 0.0)
+            segs.append(
+                CopySegment(
+                    sample_id=sample_id,
+                    chrom=chrom,
+                    start=start,
+                    end=end,
+                    num_mark=int(rng.integers(50, 300)),
+                    seg_mean=round(mean, 4),
+                )
             )
-        )
     return segs
 
 
@@ -270,13 +322,15 @@ def simulate_pair(
         shared_keys = set()
 
     # --- copy number (always generated; writing is controlled by write_pair) ---
+    # Related: both samples share one CN skeleton (same breakpoints + levels) with small
+    # per-sample jitter → high correlation, shared breakpoints. Independent: disjoint profiles.
     if mode == "related":
-        levels = {c: float(rng.choice([-0.6, 0.0, 0.0, 0.5])) for c in _AUTOSOMES}
-        seg_a = _make_segments(rng, "sample_a", levels)
-        seg_b = _make_segments(rng, "sample_b", levels)
+        skeleton = _random_profile(rng)
+        seg_a = _profile_to_segments(skeleton, "sample_a", rng, jitter=0.05)
+        seg_b = _profile_to_segments(skeleton, "sample_b", rng, jitter=0.05)
     else:
-        seg_a = _make_segments(rng, "sample_a", None)
-        seg_b = _make_segments(rng, "sample_b", None)
+        seg_a = _profile_to_segments(_random_profile(rng), "sample_a", rng, jitter=0.0)
+        seg_b = _profile_to_segments(_random_profile(rng), "sample_b", rng, jitter=0.0)
 
     sample_a = SampleVariants(
         sample_id="sample_a",

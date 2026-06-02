@@ -212,6 +212,7 @@ class ScoringConfig(BaseModel):
     # Copy-number concordance (§2.5).
     cn_log2_threshold: float = Field(default=0.3, gt=0.0)
     cn_breakpoint_window: int = Field(default=10_000, ge=0)
+    cn_bin_size: int = Field(default=1_000_000, gt=0)
 
     seed: int = 0
 

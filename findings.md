@@ -27,9 +27,9 @@ truth. This is what every later phase is validated against, so the contract is f
     known-gene logic (Phase 2). This is the dangerous case from §1.
   - `n_hotspots` **recurrent hotspots**: fixed loci (`KRAS G12D, BRAF V600E, PIK3CA E545K,
     TP53 R175H`), `is_hotspot=True`. Shared yet weak evidence (down-weighted via `f_v`, §2.2).
-- **Copy number** is always generated (one coarse segment per autosome). `related` pairs share a
-  per-chromosome gain/loss level with small correlated jitter (σ=0.05); `independent` pairs are
-  uncorrelated (N(0, 0.4)). Writing to disk is gated by `write_pair(..., with_seg=)`.
+- **Copy number** is always generated; writing to disk is gated by `write_pair(..., with_seg=)`.
+  (The CN generative model was upgraded in Phase 4 — see that entry; the original coarse
+  one-segment-per-chromosome version is superseded.)
 - **Deterministic** given `seed` (numpy `default_rng`). Verified by test.
 
 Hotspot/predisposition coordinates are approximate GRCh37 positions chosen for realism; for v1 the
@@ -217,3 +217,45 @@ germline as shared rare somatic, which flipped independent pairs to RELATED. The
 scenario is therefore inherently a **tumour-only** concern, matching §3.1. Hotspots (real somatic
 events) are still injected in both assays. Example fixtures regenerated accordingly (the
 tumour-normal `related` example now has no germline section; `germline_confounded` is tumour-only).
+
+---
+
+## 2026-06-02 — Phase 4 (copy-number concordance)
+
+### `scoring/copynumber.py` — a separate, supporting channel
+
+`copy_number_concordance(segments_a, segments_b, *, config) -> CopyNumberMetrics`. **Never** feeds
+the mutation Bayes factor (`score_pair` has no CN input — separation enforced by construction, since
+the two signals are correlated and double-counting fabricates confidence, §2.5).
+
+Method: fix-bin the genome (`cn_bin_size`, default 1 Mb), assign each bin the log2 of the segment
+over its midpoint per sample, then over bins covered in *both* samples compute:
+- **Pearson** and **Spearman** correlation of binned log2 ratios;
+- **altered-bin-weighted** correlation (weights = `max(|log2_a|, |log2_b|)`) so the flat baseline
+  doesn't dominate — this is the discriminating statistic;
+- **Jaccard** of *concordant* gains/losses at `cn_log2_threshold` (intersection = same-direction
+  altered bins, union = bins altered in either);
+- **shared breakpoints** = internal segment junctions coinciding within `cn_breakpoint_window`
+  (default 10 kb), excluding outermost coverage edges. Surfaced prominently (focal coincident
+  breakpoints are strong, hard-to-fake evidence).
+- A qualitative `ConcordanceLevel` (HIGH / MODERATE / LOW / NA) from corr + Jaccard + shared
+  breakpoints (>=3 shared breakpoints alone -> HIGH).
+
+### Simulator CN model upgraded (needed for meaningful separation)
+
+The previous one-segment-per-chromosome model gave only ~22 independent values, so independent
+pairs showed spurious moderate correlation. Replaced with a **profile model**: each chromosome
+(approx GRCh38 lengths) gets 0-2 internal breakpoints and per-segment log2 levels (mostly neutral,
+occasional +/-0.5-0.7). **Related** pairs share one CN skeleton (same breakpoints + levels) with
+small per-sample jitter (sigma=0.05); **independent** pairs draw disjoint profiles. This also makes
+the shared-breakpoint signal demonstrable in the example reports.
+
+### Separation (20 simulated pairs/condition)
+
+| Condition   | median Pearson | median shared breakpoints | levels                  |
+|-------------|----------------|---------------------------|-------------------------|
+| related     | 0.987          | 21                        | HIGH x20                |
+| independent | -0.002         | 0                         | LOW x17, MODERATE x3    |
+
+Related never reads LOW; independent never reads HIGH (a few borderline MODERATE from chance
+altered-bin overlap, which is honest). Fixtures regenerated with the new CN profiles.
