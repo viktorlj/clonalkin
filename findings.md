@@ -362,3 +362,46 @@ Fix: iterate keys in `sorted()` order and sort every evidence list by `(-weight,
 total order). `result.json` is now byte-identical regardless of worker count — verified by
 `test_parallel_matches_serial`. This matters for the project's reproducibility contract; worth
 remembering for any future set-derived ordering.
+
+---
+
+## 2026-06-02 — Phase 7 (client-side web demo)
+
+### VERIFIED: polars *is* available in Pyodide (assumption corrected)
+
+The spec said to verify polars-under-Pyodide first. Ran Pyodide 0.27.2 in Node:
+**numpy, polars (1.18 wasm wheel), and pydantic v2 all load**. My earlier Phase-1 assumption that
+polars wouldn't be available was **wrong** — so the full core, including the polars MAF/SEG parsers,
+runs in the browser. No TS/JS parser fork or pre-serialised-JSON workaround is needed.
+
+Then ran the **actual `compare_samples` + `render_html` pipeline inside Pyodide** on the bundled
+examples → correct verdicts (related/independent/indeterminate×2). Reproducible via
+`web/verify_pyodide.mjs` (Node + Pyodide).
+
+### Architecture: source-mount, not micropip-install
+
+micropip refused our wheel because it re-resolves dependency pins: `numpy>=2.4.6` /
+`polars>=1.41.2` aren't satisfiable against Pyodide's bundled numpy 2.x / polars 1.18, and even
+`deps=false` validates the *installed* versions against the wheel's `Requires-Dist`. Fix: the app
+`loadPackage(["numpy","polars","pydantic"])` (Pyodide's versions) and **mounts the package source**
+(`pyodide.unpackArchive(clonalkin_pkg.zip)` → `/home/pyodide`, added to `sys.path`). No metadata,
+no version-pin conflicts. (Gotcha: `unpackArchive` needs a `Uint8Array`, not a Node `Buffer`.)
+
+### Deliverables
+
+- `web/frontend/` — `index.html` (molpath design, links `molpath.css` + JetBrains Mono like the
+  other apps), `app.js` (Pyodide orchestration; example picker + paste-your-own MAF; report shown
+  in an iframe `srcdoc` for CSS isolation), vendored `molpath.css`.
+- `web/build.py` — assembles `web/frontend/dist/` (static files + `clonalkin_pkg.zip` of the package
+  source + the four synthetic example pairs + `examples/index.json` with per-example assay/genome).
+  Output is gitignored; Cloudflare Pages build command = `uv run python web/build.py`.
+- `web/verify_pyodide.mjs` — committed reproducible end-to-end check.
+- `web/backend/main.py` — optional internal-only FastAPI target (in-memory via `BytesIO`, no disk,
+  no content logging, request-size limits, PHI banner). Behind the `web` optional-dependency extra.
+- Test `test_web_build.py` proves the bundled source is complete and importable (the browser-load
+  property) without needing a browser.
+
+### Privacy posture
+
+All patient data stays in the browser; only code (Pyodide + wheels) and synthetic examples are
+fetched from the network. The backend is opt-in, internal-only, and never persists or logs content.

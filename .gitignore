@@ -25,3 +25,8 @@ genie_freq.parquet
 /sim/
 .pytest_cache/
 .ruff_cache/
+
+# Web demo build artifacts (regenerate with: uv run python web/build.py)
+/web/frontend/dist/
+/web/**/node_modules/
+node_modules/

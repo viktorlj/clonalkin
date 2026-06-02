@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>clonalkin — clonal kinship of two tumours</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="molpath.css">
+  <style>
+    .ck-brand-mark { display:inline-grid; place-items:center; width:30px; height:30px;
+      border-radius:8px; background:var(--mp-accent); color:#fff; font-weight:700; font-size:.8rem; }
+    .ck-controls { display:flex; flex-wrap:wrap; gap:var(--mp-space-md); align-items:flex-end; }
+    .ck-field { display:flex; flex-direction:column; gap:4px; }
+    .ck-field label { font-size:var(--mp-fs-xs); color:var(--mp-ink-soft);
+      text-transform:uppercase; letter-spacing:.06em; }
+    .ck-report-frame { width:100%; height:80vh; border:1px solid var(--mp-border);
+      border-radius:var(--mp-radius-md); background:#fff; }
+    .ck-status { font-size:var(--mp-fs-sm); color:var(--mp-ink-soft); }
+    textarea { font-family:var(--mp-mono); font-size:var(--mp-fs-xs); width:100%; min-height:120px;
+      border:1px solid var(--mp-border); border-radius:var(--mp-radius-sm); padding:8px; }
+    .ck-tabs { display:flex; gap:var(--mp-space-sm); margin-bottom:var(--mp-space-md); }
+    .ck-tab.active { background:var(--mp-accent); color:#fff; border-color:transparent; }
+    .ck-paste-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--mp-space-md); }
+    @media (max-width:700px){ .ck-paste-grid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="mp-background-glow"></div>
+  <main class="mp-layout mp-animate-in">
+
+    <section class="mp-panel">
+      <div class="mp-flex" style="gap:10px;">
+        <span class="ck-brand-mark">CK</span>
+        <strong style="letter-spacing:.01em;">clonalkin</strong>
+      </div>
+      <p class="mp-eyebrow" style="margin-top:14px;">Clonal kinship of two tumours</p>
+      <h1>Are these two tumours one cancer, or two?</h1>
+      <p class="mp-subtitle">
+        Given somatic variant calls from two tumours of the same patient, clonalkin tests whether
+        they share a clonal origin (a metastasis or recurrence) or are independent primaries —
+        weighting each shared variant by how surprising it is, and excluding germline and CHIP
+        confounders. Everything below runs <strong>entirely in your browser</strong> (Pyodide);
+        no data is uploaded, logged, or stored.
+      </p>
+      <div class="mp-alert mp-alert-warning" style="margin-top:var(--mp-space-md);">
+        Demonstration with <strong>synthetic, de-identified</strong> data only. Do not paste real
+        patient identifiers. This is research / decision-support only — not a validated IVD.
+      </div>
+    </section>
+
+    <section class="mp-panel">
+      <div class="ck-tabs">
+        <button class="ck-tab active" id="tab-example" type="button">Example pairs</button>
+        <button class="ck-tab" id="tab-paste" type="button">Paste your own (MAF)</button>
+      </div>
+
+      <div id="panel-example">
+        <div class="ck-controls">
+          <div class="ck-field">
+            <label for="example">Synthetic example</label>
+            <select id="example"></select>
+          </div>
+          <button class="mp-btn-primary" id="run-example" type="button" disabled>Run analysis</button>
+        </div>
+      </div>
+
+      <div id="panel-paste" class="mp-hidden">
+        <div class="ck-paste-grid">
+          <div class="ck-field">
+            <label for="maf-a">Tumour A — MAF</label>
+            <textarea id="maf-a" placeholder="Paste MAF for sample A…"></textarea>
+          </div>
+          <div class="ck-field">
+            <label for="maf-b">Tumour B — MAF</label>
+            <textarea id="maf-b" placeholder="Paste MAF for sample B…"></textarea>
+          </div>
+        </div>
+        <div class="ck-controls" style="margin-top:var(--mp-space-md);">
+          <div class="ck-field">
+            <label for="assay">Assay</label>
+            <select id="assay">
+              <option value="tumor-normal">tumor-normal</option>
+              <option value="tumor-only">tumor-only</option>
+            </select>
+          </div>
+          <div class="ck-field">
+            <label for="genome">Genome</label>
+            <select id="genome">
+              <option value="grch38">grch38</option>
+              <option value="grch37">grch37</option>
+            </select>
+          </div>
+          <button class="mp-btn-primary" id="run-paste" type="button" disabled>Run analysis</button>
+        </div>
+      </div>
+
+      <p class="ck-status" id="status" style="margin-top:var(--mp-space-md);">Loading Pyodide…</p>
+    </section>
+
+    <section class="mp-panel mp-hidden" id="report-panel">
+      <h2>Report</h2>
+      <iframe class="ck-report-frame" id="report" title="clonalkin report"></iframe>
+    </section>
+
+    <footer class="mp-panel" style="font-size:var(--mp-fs-xs); color:var(--mp-ink-soft); line-height:1.6;">
+      clonalkin — research / decision-support only. Not a validated IVD or standalone diagnostic
+      device; outputs must be interpreted by a qualified molecular pathologist in the full clinical
+      context. Runs fully client-side; no data leaves your browser.<br>
+      Part of <a href="https://molpath.tools" style="color:var(--mp-accent);">molpath.tools</a>.
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -241,3 +241,33 @@ now reproducible regardless of `--jobs`. (Details in findings.md.)
 **Next steps.** Phase 7: client-side web demo (Pyodide running the same core; verify
 polars-under-Pyodide first), synthetic examples only, static bundle for Cloudflare Pages; keep
 `web/backend` as an optional internal-only FastAPI target with the PHI banner.
+
+---
+
+## 2026-06-02 — Phase 7 (client-side web demo)
+
+**Objective.** Privacy-first client-side demo running the same core via Pyodide; verify
+polars-under-Pyodide first; synthetic examples only; static bundle for Cloudflare Pages; keep an
+optional internal FastAPI backend.
+
+**Approach.** Verified the Pyodide story empirically in Node before writing any app code (node is
+available). Found polars/numpy/pydantic all load in Pyodide 0.27, and ran the real pipeline inside
+Pyodide end-to-end. Chose source-mount over micropip to dodge version-pin resolution.
+
+**What was built.**
+- `web/frontend/{index.html,app.js}` + vendored `molpath.css`; `web/build.py` assembling a static
+  `dist/`; `web/verify_pyodide.mjs` (committed e2e check); `web/backend/main.py` (optional internal
+  FastAPI, in-memory, PHI banner); pyproject `web`/`pdf` optional extras; `.gitignore` for dist.
+- `test_web_build.py` proving bundle completeness/importability.
+
+**Results.** 117 tests pass (2 new); ruff + format + pyright clean. `web/verify_pyodide.mjs` runs all
+four bundled examples through the real core in Pyodide and the verdicts are correct
+(related/independent/indeterminate×2). `app.js`/verifier syntax-checked with node.
+
+**Interpretation.** The recommended privacy-first path works with the unmodified core — patient data
+never leaves the browser. The earlier worry about polars-in-Pyodide was unfounded; verifying it
+first (as the spec instructed) saved building an unnecessary TS parser fork.
+
+**Next steps.** Phase 8: cross-check the rigorous scorer vs the R `Clonality` package on identical
+inputs; verify §13 citations via PubMed/Scholar; write up calibration + limitations; optionally test
+on GENIE v18 multi-sample patients.

@@ -35,6 +35,9 @@ Active development. Build proceeds in phases (see `CLAUDE.md` §12). Currently i
 - **Phase 4** — copy-number concordance (separate supporting channel).
 - **Phase 5** — self-contained HTML / JSON / PDF report and `clonalkin compare` end-to-end. See
   example reports under `data/examples/*/report.html`.
+- **Phase 6** — `clonalkin batch` cohort runner (parallel, resumable, deterministic).
+- **Phase 7** — privacy-first client-side web demo (`web/frontend`): the same core runs in the
+  browser via Pyodide; nothing is uploaded or logged. Verified end-to-end (`web/verify_pyodide.mjs`).
 
 ## Install (dev)
 

@@ -14,6 +14,13 @@ dependencies = [
     "typer>=0.26.5",
 ]
 
+[project.optional-dependencies]
+# Optional internal-only FastAPI backend (web/backend). The default web target is the
+# fully client-side Pyodide demo (web/frontend), which needs no Python server.
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+# Optional PDF report rendering (clonalkin compare --format pdf).
+pdf = ["weasyprint>=60"]
+
 [project.scripts]
 clonalkin = "clonalkin.cli:app"
 
