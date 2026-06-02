@@ -210,3 +210,34 @@ posterior of 1.000 is still reported INDETERMINATE because the panel cleared onl
 
 **Next steps.** Phase 6: `clonalkin batch --manifest pairs.tsv` — parallel, resumable, per-pair
 status, never crash the run on one bad pair, meaningful exit codes, deterministic.
+
+---
+
+## 2026-06-02 — Phase 6 (batch / HPC)
+
+**Objective.** `clonalkin batch --manifest pairs.tsv`: parallel, resumable, per-pair status log,
+never crash the run on one bad pair, meaningful exit codes, deterministic.
+
+**Approach.** TDD. First extracted the single-pair flow into `pipeline.py` and refactored
+`compare` onto it (tests stayed green), so `batch` reuses the exact same code path.
+
+**What was built.**
+- `pipeline.py`: `read_sample`, `compare_samples`, `write_outputs`, `load_reference_or_bundled`.
+- `batch.py`: `run_batch` + `PairTask`/`PairOutcome`/`BatchSummary`/`BatchError`. ProcessPool
+  parallelism (`--jobs`), resumable skip on existing `result.json`, per-pair exception isolation,
+  manifest-order `batch_status.tsv`, path resolution relative to the manifest, per-row assay/genome/
+  reference with batch-level defaults.
+- `clonalkin batch` CLI with exit-code policy (0 / 1 / 2).
+- `data/examples/pairs.tsv` demo manifest; README updated.
+
+**Results.** 115 tests pass (10 new, minus the now-obsolete "unimplemented command" test); ruff +
+format + pyright clean. Parallel and serial runs produce byte-identical `result.json`.
+
+**Key correctness finding.** The parallel-vs-serial test exposed non-deterministic report row
+ordering: rows came from set intersections (str-hash-seed-dependent iteration) with tied weights, so
+order varied per process. Fixed by sorting keys and breaking weight ties by key — `result.json` is
+now reproducible regardless of `--jobs`. (Details in findings.md.)
+
+**Next steps.** Phase 7: client-side web demo (Pyodide running the same core; verify
+polars-under-Pyodide first), synthetic examples only, static bundle for Cloudflare Pages; keep
+`web/backend` as an optional internal-only FastAPI target with the PHI banner.

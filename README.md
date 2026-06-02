@@ -58,7 +58,16 @@ uv run clonalkin compare \
 # Build a background-frequency table from a GENIE export (optional; a bundled
 # fallback is used when --reference is omitted)
 uv run clonalkin make-reference --genie genie_mutations.txt --out genie_freq.parquet
+
+# Cohort / HPC: one pair per row, parallel + resumable (see data/examples/pairs.tsv)
+uv run clonalkin batch --manifest pairs.tsv --out-root results/ --jobs 8
 ```
+
+The `batch` manifest is a TSV with `pair_id, sample_a, sample_b` (required) and
+`seg_a, seg_b, assay, genome, reference` (optional; relative paths resolve against the manifest's
+directory). It is embarrassingly parallel, resumable (pairs with existing `result.json` are
+skipped unless `--force`), writes a `batch_status.tsv` log, and never aborts the whole run on one
+bad pair. Exit codes: `0` all clear, `1` at least one pair failed, `2` manifest/setup error.
 
 The report (`out/report.html`) is a single self-contained file in the molpath.tools design — no
 external resources are fetched, so it is safe to open offline.

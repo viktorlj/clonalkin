@@ -325,3 +325,40 @@ Aligned clonalkin with the molpath.tools suite (read `../molpath/CLAUDE.md` and
 - **Homepage registry**: added a `clonalkin` entry to `molpath-homepage/src/data/tools.ts`
   (category "Cancer genomics", kind "both", no live URL yet). That is a separate git repo — the
   edit is left **uncommitted** there for review.
+
+---
+
+## 2026-06-02 — Phase 6 (batch / HPC)
+
+### Shared pipeline + `clonalkin batch`
+
+Factored the single-pair flow into `pipeline.py` (`read_sample` → `compare_samples` →
+`write_outputs`, plus `load_reference_or_bundled`), now shared by `compare` and `batch` so they
+cannot drift. `batch.py` runs a TSV manifest (one pair per row): required `pair_id, sample_a,
+sample_b`; optional `seg_a, seg_b, assay, genome, reference` (relative paths resolve to the manifest
+dir; assay/genome/reference fall back to batch-level defaults).
+
+- **Embarrassingly parallel** via `ProcessPoolExecutor` (`--jobs`, 0 = all CPUs); `jobs<=1` runs
+  serially. Per-process `lru_cache` loads each reference table once per worker.
+- **Resumable**: a pair whose `out/<pair_id>/result.json` exists is skipped unless `--force`.
+- **Never crashes on one bad pair**: each pair is wrapped; failures are recorded (status `failed`
+  with message) and the run continues. Row-level problems (missing assay/genome, bad paths) are
+  per-pair failures, not fatal.
+- **Status log** `batch_status.tsv` (pair_id, status, verdict, posterior, message) written in
+  **manifest order** regardless of completion order.
+- **Exit codes** (CLI): 0 = no failures, 1 = ≥1 pair failed, 2 = manifest/setup error (`BatchError`:
+  missing file, missing required column, no rows, duplicate `pair_id`).
+
+### GOTCHA fixed — non-deterministic report row order across processes
+
+The parallel-vs-serial test caught it: `result.json` differed between `--jobs 1` and `--jobs 2` for
+the same pair. Cause: shared/private rows were built from **set** intersections, and Python's `str`
+hash randomisation (`PYTHONHASHSEED`, which differs per worker process) made set iteration order
+differ; combined with **tied weights** (all rare variants share `f_v = f_min`, so equal `w_v`), the
+`sort(key=weight)` left ties in a process-dependent order. The Bayes factor was unaffected
+(sum/product are commutative), but the serialised report was not reproducible.
+
+Fix: iterate keys in `sorted()` order and sort every evidence list by `(-weight, key)` (a stable
+total order). `result.json` is now byte-identical regardless of worker count — verified by
+`test_parallel_matches_serial`. This matters for the project's reproducibility contract; worth
+remembering for any future set-derived ordering.

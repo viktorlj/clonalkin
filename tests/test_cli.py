@@ -45,10 +45,3 @@ def test_simulate_command_writes_files(tmp_path: Path) -> None:
     assert (out / "sample_b.maf").exists()
     assert (out / "sample_a.seg").exists()
     assert (out / "truth.json").exists()
-
-
-def test_unimplemented_command_errors_clearly() -> None:
-    # `batch` is still a Phase-6 stub; it must fail clearly rather than silently.
-    result = runner.invoke(app, ["batch", "--manifest", "pairs.tsv", "--out-root", "out"])
-    assert result.exit_code != 0
-    assert isinstance(result.exception, NotImplementedError)

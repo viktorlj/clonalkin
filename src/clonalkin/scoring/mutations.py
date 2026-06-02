@@ -160,9 +160,12 @@ def score_pair(
     som_a = {v.key: v for v in sample_a.variants if v.origin is VariantOrigin.SOMATIC}
     som_b = {v.key: v for v in sample_b.variants if v.origin is VariantOrigin.SOMATIC}
 
-    shared_keys = som_a.keys() & som_b.keys()
-    private_a_keys = som_a.keys() - som_b.keys()
-    private_b_keys = som_b.keys() - som_a.keys()
+    # Iterate keys in sorted order: set iteration depends on PYTHONHASHSEED, so this
+    # (plus the tie-break below) makes row order — and result.json — deterministic
+    # across processes.
+    shared_keys = sorted(som_a.keys() & som_b.keys())
+    private_a_keys = sorted(som_a.keys() - som_b.keys())
+    private_b_keys = sorted(som_b.keys() - som_a.keys())
 
     def hot(v: Variant) -> bool:
         return v.is_hotspot or frequencies.is_hotspot(v)
@@ -176,7 +179,8 @@ def score_pair(
         row = _row(k, va, vb, f_v, _explain_weight(f_v, config), shared=True)
         row.is_hotspot = hot(va) or hot(vb)
         shared_rows.append(row)
-    shared_rows.sort(key=lambda r: r.weight, reverse=True)
+    # Strongest evidence first; ties broken by key for a stable, reproducible order.
+    shared_rows.sort(key=lambda r: (-r.weight, r.key))
 
     private_fv: list[float] = []
     private_a_rows: list[EvidenceRow] = []
@@ -187,6 +191,7 @@ def score_pair(
         r = _row(k, va, None, f_v, _explain_weight(f_v, config), shared=False)
         r.is_hotspot = hot(va)
         private_a_rows.append(r)
+    private_a_rows.sort(key=lambda r: (-r.weight, r.key))
     private_b_rows: list[EvidenceRow] = []
     for k in private_b_keys:
         vb = som_b[k]
@@ -195,6 +200,7 @@ def score_pair(
         r = _row(k, None, vb, f_v, _explain_weight(f_v, config), shared=False)
         r.is_hotspot = hot(vb)
         private_b_rows.append(r)
+    private_b_rows.sort(key=lambda r: (-r.weight, r.key))
 
     explain_score = float(sum(r.weight for r in shared_rows))
     log_bf = _log_bayes_factor(
@@ -271,7 +277,7 @@ def _origin_rows(
     by_a = {v.key: v for v in sample_a.variants if v.origin is origin}
     by_b = {v.key: v for v in sample_b.variants if v.origin is origin}
     rows: list[EvidenceRow] = []
-    for k in by_a.keys() | by_b.keys():
+    for k in sorted(by_a.keys() | by_b.keys()):
         va, vb = by_a.get(k), by_b.get(k)
         ref = va or vb
         assert ref is not None

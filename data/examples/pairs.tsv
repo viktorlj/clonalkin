@@ -1,0 +1,4 @@
+pair_id	sample_a	sample_b	seg_a	seg_b	assay	genome
+related	related/sample_a.maf	related/sample_b.maf	related/sample_a.seg	related/sample_b.seg	tumor-normal	grch38
+independent	independent/sample_a.maf	independent/sample_b.maf	independent/sample_a.seg	independent/sample_b.seg	tumor-only	grch38
+germline_confounded	germline_confounded/sample_a.maf	germline_confounded/sample_b.maf	germline_confounded/sample_a.seg	germline_confounded/sample_b.seg	tumor-only	grch38

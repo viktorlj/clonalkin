@@ -51,13 +51,13 @@ def compare(  # one option per documented CLI flag (§7)
     out_format: str = typer.Option("html,json", "--format", help="html,json[,pdf]"),
 ) -> None:
     """Compare two tumour samples and emit a decision-support report."""
-    from clonalkin.classify import classify_sample
     from clonalkin.models import ScoringConfig
-    from clonalkin.reference.frequencies import bundled_fallback, load_frequencies
-    from clonalkin.reference.known import bundled_known
-    from clonalkin.report.html import render_html
-    from clonalkin.scoring.copynumber import copy_number_concordance
-    from clonalkin.scoring.mutations import score_pair
+    from clonalkin.pipeline import (
+        compare_samples,
+        load_reference_or_bundled,
+        read_sample,
+        write_outputs,
+    )
 
     config = ScoringConfig(
         prior=prior,
@@ -70,68 +70,69 @@ def compare(  # one option per documented CLI flag (§7)
             "from the input where present."
         )
 
-    sa = _read_sample(sample_a, genome, assay, seg_a)
-    sb = _read_sample(sample_b, genome, assay, seg_b)
+    sa = read_sample(sample_a, genome=genome, assay=assay, seg=seg_a)
+    sb = read_sample(sample_b, genome=genome, assay=assay, seg=seg_b)
+    frequencies = load_reference_or_bundled(reference)
+    result = compare_samples(sa, sb, frequencies=frequencies, config=config)
 
-    if reference is None or str(reference).lower() == "none":
-        frequencies = bundled_fallback()
-    else:
-        frequencies = load_frequencies(reference)
-    known = bundled_known()
-
-    ca = classify_sample(sa, config=config, frequencies=frequencies, known=known)
-    cb = classify_sample(sb, config=config, frequencies=frequencies, known=known)
-    result = score_pair(ca, cb, frequencies=frequencies, config=config)
-    if sa.segments and sb.segments:
-        cn = copy_number_concordance(sa.segments, sb.segments, config=config)
-        result = result.model_copy(update={"copy_number": cn})
-
-    out.mkdir(parents=True, exist_ok=True)
     formats = {f.strip().lower() for f in out_format.split(",") if f.strip()}
-
-    if "json" in formats:
-        (out / "result.json").write_text(result.model_dump_json(indent=2))
-    html = ""
-    if "html" in formats or "pdf" in formats:
-        html = render_html(result, segments_a=sa.segments, segments_b=sb.segments)
-    if "html" in formats:
-        (out / "report.html").write_text(html)
-    if "pdf" in formats:
-        from clonalkin.report.pdf import render_pdf
-
-        try:
-            render_pdf(html, out / "report.pdf")
-        except RuntimeError as exc:
-            typer.echo(f"warning: skipping PDF — {exc}")
+    written = write_outputs(result, sa.segments, sb.segments, out, formats)
+    if "pdf" in formats and "pdf" not in written:
+        typer.echo("warning: skipping PDF — optional 'weasyprint' package not installed.")
 
     typer.echo(
         f"{result.verdict.value.upper()} — P(related)={result.posterior:.3f}, "
         f"BF={result.bayes_factor:.3g}, informative={result.n_informative}. "
-        f"Wrote {sorted(formats)} to {out}"
+        f"Wrote {sorted(written)} to {out}"
     )
-
-
-def _read_sample(
-    path: Path, genome: Genome, assay: AssayType, seg: Path | None
-):  # -> SampleVariants
-    """Read a per-sample MAF/VCF (format inferred from extension) plus optional .seg."""
-    from clonalkin.io.maf import read_maf
-    from clonalkin.io.seg import read_seg
-    from clonalkin.io.vcf import read_vcf
-
-    segments = read_seg(seg) if seg is not None else []
-    is_vcf = path.suffix.lower() == ".vcf" or path.name.lower().endswith(".vcf.gz")
-    reader = read_vcf if is_vcf else read_maf
-    return reader(path, genome=genome, assay=assay, segments=segments)
 
 
 @app.command()
 def batch(
-    manifest: Path = typer.Option(..., "--manifest", help="TSV, one pair per row"),
+    manifest: Path = typer.Option(..., "--manifest", help="TSV manifest, one pair per row"),
     out_root: Path = typer.Option(..., "--out-root", help="Results root directory"),
+    assay: AssayType | None = typer.Option(None, "--assay", help="Default assay if not per-row"),
+    genome: Genome | None = typer.Option(None, "--genome", help="Default genome if not per-row"),
+    reference: Path | None = typer.Option(
+        None, "--reference", help="Default GENIE frequency parquet"
+    ),
+    out_format: str = typer.Option("html,json", "--format", help="html,json[,pdf]"),
+    jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel workers (0 = all CPUs)"),
+    prior: float = typer.Option(0.5, "--prior"),
+    min_informative: int = typer.Option(3, "--min-informative"),
+    gnomad_af_threshold: float = typer.Option(1e-3, "--gnomad-af-threshold"),
+    force: bool = typer.Option(False, "--force", help="Re-run pairs even if output exists"),
 ) -> None:
-    """Run many pairs (HPC): parallel, resumable, never crashing on one bad pair."""
-    raise NotImplementedError("batch is implemented in Phase 6")
+    """Run many pairs (HPC): embarrassingly parallel, resumable, never crashing on one bad pair."""
+    from clonalkin.batch import BatchError, run_batch
+    from clonalkin.models import ScoringConfig
+
+    config = ScoringConfig(
+        prior=prior, min_informative=min_informative, gnomad_af_threshold=gnomad_af_threshold
+    )
+    formats = tuple(f.strip().lower() for f in out_format.split(",") if f.strip())
+    try:
+        summary = run_batch(
+            manifest,
+            out_root,
+            config=config,
+            default_assay=assay,
+            default_genome=genome,
+            reference=reference,
+            formats=formats,
+            jobs=jobs,
+            force=force,
+        )
+    except BatchError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+
+    typer.echo(
+        f"batch done: {summary.n_completed} completed, {summary.n_skipped} skipped, "
+        f"{summary.n_failed} failed of {summary.n_total}. Status -> {out_root}/batch_status.tsv"
+    )
+    if summary.n_failed:
+        raise typer.Exit(1)
 
 
 @app.command(name="make-reference")
