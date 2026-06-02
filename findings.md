@@ -298,3 +298,30 @@ is used meanwhile).
 `low_power` is the key honesty demonstration: posterior is 1.000 yet the verdict is INDETERMINATE
 because only 2 informative variants clear the panel — the power gate refuses to manufacture
 confidence (§2.4).
+
+---
+
+## 2026-06-02 — molpath.tools design sync
+
+Aligned clonalkin with the molpath.tools suite (read `../molpath/CLAUDE.md` and
+`../molpath/molpath-design/molpath.css`).
+
+- **Report restyled** to the molpath design language: `--mp-*` steel-blue token palette, JetBrains
+  Mono, `.mp-panel` cards, `.mp-eyebrow` labels, verdict mapped to `.mp-alert-success` (related) /
+  `.mp-alert-info` (independent) / `.mp-alert-warning` (indeterminate), `CK` brand mark, posterior
+  bar, and the shared footer disclaimer + "Part of molpath.tools" link.
+- **Self-containment preserved over fidelity.** The other molpath apps load JetBrains Mono from
+  Google Fonts via `<link>`; the clonalkin CLI report deliberately does **not** — it is a
+  downloadable patient-genomic artifact that must render offline and not phone home. We reference
+  the JetBrains Mono *family name* (monospace fallback) and inline a `--mp-*` token subset. The only
+  external reference is the molpath.tools brand *hyperlink* in the footer (navigational, not an
+  auto-loaded resource); the self-containment test now asserts exactly that (no `<link>`/`<script>`/
+  `src="http"`/`@import`, sole external href = molpath.tools). The served web demo (Phase 7) will
+  link the canonical `molpath.css` + fonts like the other apps.
+- **Disclaimer wording** harmonised to the suite's footer voice while keeping the spec's verbatim
+  "Not a validated IVD" (§1).
+- **Vendored** `molpath-design/molpath.css` → `web/frontend/molpath.css` (manual sync per the
+  molpath architecture) for the Phase-7 web demo, with a note recording its origin.
+- **Homepage registry**: added a `clonalkin` entry to `molpath-homepage/src/data/tools.ts`
+  (category "Cancer genomics", kind "both", no live URL yet). That is a separate git repo — the
+  edit is left **uncommitted** there for review.

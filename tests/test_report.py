@@ -25,15 +25,19 @@ def _scored(mode: str, assay: AssayType, seed: int):
 
 
 def test_render_html_is_self_contained() -> None:
+    import re
+
     res, sa, sb = _scored("related", AssayType.TUMOR_NORMAL, 1)
     html = render_html(res, segments_a=sa, segments_b=sb)
     assert html.lstrip().startswith("<!DOCTYPE html")
     assert "<style>" in html
-    # No external network resources → truly self-contained.
-    assert 'src="http' not in html
-    assert 'href="http' not in html
+    # No external resource LOADS (no stylesheet/script/font/image fetch).
     assert "<link" not in html
-    assert "<script src" not in html
+    assert "<script" not in html
+    assert 'src="http' not in html
+    assert "@import" not in html
+    # The only external hyperlink is the molpath.tools brand link in the footer.
+    assert re.findall(r'href="(https?://[^"]+)"', html) == ["https://molpath.tools"]
 
 
 def test_render_html_has_required_sections_and_disclaimer() -> None:

@@ -10,20 +10,31 @@ naive comparisons: **germline variants** (shared by every pair from one patient 
 predisposition syndromes) and **recurrent hotspots** (arise independently often enough that "they
 both have it" is weak).
 
-Part of the **molpath.tools** family.
+Part of **[molpath.tools](https://molpath.tools)** — a suite of clinical decision-support tools for
+molecular pathology. Reports use the shared molpath design language.
 
 > ## ⚠️ Disclaimer
-> **Research / decision-support only. Not a validated IVD.** Output must be interpreted by a
-> molecular pathologist in clinical context and requires local validation before any clinical use.
+> For research use and clinical decision-support only. Not a validated IVD or standalone diagnostic
+> device. Output may be incomplete or incorrect, must be interpreted by a qualified molecular
+> pathologist in the full clinical, laboratory, and histopathological context, and requires local
+> validation before any clinical use. The authors assume no responsibility for clinical decisions or
+> other consequences of use.
 
 ---
 
 ## Status
 
-Early development. Build proceeds in phases (see `CLAUDE.md` §12). Currently implemented:
+Active development. Build proceeds in phases (see `CLAUDE.md` §12). Currently implemented:
 
-- **Phase 0** — project skeleton, domain models, synthetic data simulator, CLI scaffold.
-- **Phase 1** — variant I/O and normalisation (MAF / VCF / SEG), left-alignment, round-trip tested.
+- **Phase 0–1** — skeleton, domain models, synthetic simulator; variant I/O + normalisation
+  (MAF / VCF / SEG), round-trip tested.
+- **Phase 2** — germline / somatic / CHIP / hotspot classification; GENIE-derived background
+  frequency table (`make-reference`) + bundled fallback.
+- **Phase 3** — mutation scoring: explainable `w_v = log(theta/f_v)` layer + rigorous
+  marginal-likelihood Bayes factor, posterior, verdict, and an honest power gate.
+- **Phase 4** — copy-number concordance (separate supporting channel).
+- **Phase 5** — self-contained HTML / JSON / PDF report and `clonalkin compare` end-to-end. See
+  example reports under `data/examples/*/report.html`.
 
 ## Install (dev)
 
@@ -38,10 +49,19 @@ uv run clonalkin --help
 # Generate a synthetic clonally-related pair (MAF + SEG) for testing
 uv run clonalkin simulate --mode related --n-shared 8 --n-private 20 --out sim/
 
-# (later phases) compare two samples
-uv run clonalkin compare --sample-a A.maf --sample-b B.maf \
-    --assay tumor-normal --genome grch38 --out out/
+# Compare two samples → report.html + result.json (+ optional PDF)
+uv run clonalkin compare \
+    --sample-a sim/sample_a.maf --sample-b sim/sample_b.maf \
+    --seg-a sim/sample_a.seg --seg-b sim/sample_b.seg \
+    --assay tumor-normal --genome grch38 --out out/ --format html,json
+
+# Build a background-frequency table from a GENIE export (optional; a bundled
+# fallback is used when --reference is omitted)
+uv run clonalkin make-reference --genie genie_mutations.txt --out genie_freq.parquet
 ```
+
+The report (`out/report.html`) is a single self-contained file in the molpath.tools design — no
+external resources are fetched, so it is safe to open offline.
 
 ## Inputs
 
