@@ -45,17 +45,26 @@ GERMLINE_CAVEAT = (
     "of a clonal relationship."
 )
 
-# Core methodology references (as recorded in CLAUDE.md §13). Exact bibliographic
-# details to be verified via PubMed in Phase 8 before any clinical use.
+# Core methodology + clinical references, bibliographic details verified via PubMed.
+# The mutation-based method clonalkin implements is Ostrovnaya 2015 (Ann Appl Stat);
+# the reference implementation is the Clonality R package (Mauguen 2019 update).
 _REFERENCES = (
+    "Ostrovnaya I, Seshan VE, Begg CB. Using somatic mutation data to test tumors for clonal "
+    "relatedness. Ann Appl Stat. 2015;9(3):1533-1548. doi:10.1214/15-AOAS836",
+    "Mauguen A, Seshan VE, Begg CB, Ostrovnaya I. Testing clonal relatedness of two tumors from "
+    "the same patient based on their mutational profiles: update of the Clonality R package. "
+    "Bioinformatics. 2019;35(22):4776-4778. doi:10.1093/bioinformatics/btz486",
     "Ostrovnaya I, Olshen AB, Seshan VE, Orlow I, Albertson DG, Begg CB. A metastasis or a second "
     "independent cancer? Evaluating the clonal origin of tumors using array copy number data. "
-    "Stat Med, 2010.",
+    "Stat Med. 2010;29(15):1608-1621. doi:10.1002/sim.3866",
     "Ostrovnaya I, Seshan VE, Olshen AB, Begg CB. Clonality: an R package for testing clonal "
     "relatedness of two tumors from the same patient based on their genomic profiles. "
-    "Bioinformatics, 2011.",
-    "Ostrovnaya I, Seshan VE, Begg CB. Using somatic mutation data to test tumors for clonal "
-    "relatedness. (mutation-based likelihood method.)",
+    "Bioinformatics. 2011;27(12):1698-1699. doi:10.1093/bioinformatics/btr267",
+    "Anglesio MS, Wang YK, Maassen M, et al. Synchronous endometrial and ovarian carcinomas: "
+    "evidence of clonality. J Natl Cancer Inst. 2016;108(6):djv428. doi:10.1093/jnci/djv428",
+    "Girard N, Deshpande C, Azzoli CG, et al. Use of EGFR/KRAS mutation testing to define clonal "
+    "relationships among multiple lung adenocarcinomas. Chest. 2009;137(1):46-52. "
+    "doi:10.1378/chest.09-0325",
 )
 
 _VERDICT_LABEL = {
@@ -377,7 +386,7 @@ def _methods_section(result: PairResult) -> str:
         "background frequencies depend on the reference cohort and its panel coverage; indel "
         "matching assumes uniform calling of both samples. Verdict thresholds are report-only, "
         "not clinical cutoffs.</p>"
-        '<p class="mp-section-note">References (to be verified before clinical use):</p>'
+        '<p class="mp-section-note">References:</p>'
         f'<ol class="refs">{refs}</ol></section>'
     )
 

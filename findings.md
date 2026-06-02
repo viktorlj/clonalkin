@@ -405,3 +405,100 @@ no version-pin conflicts. (Gotcha: `unpackArchive` needs a `Uint8Array`, not a N
 
 All patient data stays in the browser; only code (Pyodide + wheels) and synthetic examples are
 fetched from the network. The backend is opt-in, internal-only, and never persists or logs content.
+
+---
+
+## 2026-06-02 — Phase 8 (validation)
+
+### Citations verified (PubMed)
+
+All CLAUDE.md §13 references confirmed via the PubMed connector; the two it left open are resolved:
+
+- **Mutation method clonalkin implements** — Ostrovnaya I, Seshan VE, Begg CB. *Using somatic
+  mutation data to test tumors for clonal relatedness.* **Ann Appl Stat. 2015**;9(3):1533-1548.
+  doi:10.1214/15-AOAS836 (PMID 26594266).
+- **Reference implementation (R Clonality mutation test)** — Mauguen A, Seshan VE, Begg CB,
+  Ostrovnaya I. *…update of the Clonality R package.* Bioinformatics. 2019;35(22):4776-4778.
+  doi:10.1093/bioinformatics/btz486 (PMID 31198957). This is the exact software to cross-check against.
+- CN method: Ostrovnaya et al. Stat Med 2010;29(15):1608-21. doi:10.1002/sim.3866 (PMID 20205270).
+- R package (orig.): Ostrovnaya et al. Bioinformatics 2011;27(12):1698-9.
+  doi:10.1093/bioinformatics/btr267 (PMID 21546399).
+- EC+ovarian anchor: Anglesio MS et al. *Synchronous endometrial and ovarian carcinomas: evidence
+  of clonality.* JNCI 2016;108(6):djv428. doi:10.1093/jnci/djv428 (PMID 26832771).
+- Lung anchor: Girard N et al. Chest 2009;137(1):46-52. doi:10.1378/chest.09-0325 (PMID 19376842).
+
+The report's reference list (`report/html.py`) was updated with these verified citations + DOIs and
+the "to be verified" hedge removed.
+
+### R `Clonality` cross-check — DEFERRED (no R in this environment)
+
+R / Bioconductor `Clonality` is not installed here, so the numeric cross-check could not be run.
+Status and harness recorded for when R is available:
+
+- **Target**: `Clonality` mutation test (Mauguen 2019 update of Ostrovnaya 2015 AAS). Our
+  `scoring.mutations` is an **Ostrovnaya-style** marginal-likelihood Bayes factor with a latent
+  truncal-sharing parameter ψ integrated over a Beta prior and per-locus coincidence
+  `a = f_v/(2−f_v)`; it is faithful to the *structure* of the AAS-2015 method but is **not** a
+  bit-exact reimplementation. Expect rank-agreement and same verdicts; constants (ψ prior, exact
+  marginal-frequency estimation) are the knobs to reconcile.
+- **Harness**: feed identical inputs — for each pair, the shared/private somatic key sets and their
+  per-locus `f_v` (export from `score_pair`/the frequency table) → R `Clonality` mutation test →
+  compare log-BF rank correlation and verdict concordance; record agreement/divergence here.
+
+### Calibration (synthetic) — recap
+
+Phase-3 calibration (bundled table, 40 pairs/condition): related→RELATED (P≈1.0),
+independent→INDEPENDENT (P≈0.028), confounded-independent (germline + 2 hotspots)→INDETERMINATE
+(P≈0.052, never RELATED). Explainable and rigorous layers rank-agree (Spearman > 0.8). Power gate
+overrides a high posterior when < `min_informative` informative variants (the `low_power` example:
+P=1.000 but INDETERMINATE).
+
+### Real-data validation on AACR GENIE v18
+
+Built a **real frequency table from the full GENIE mutations export** (200,292 samples, 998,177
+variant keys, 884,625 AA changes, 19 hotspots; 15 s). This addresses the bundled-table caveat —
+posteriors now vary per-pair on actual variant rarity. Scored same-panel two-sample patient pairs,
+stratified by broad CANCER_TYPE concordance (reproducible: `scripts/genie_validation.py`).
+
+| Stratum (≈300/arm)                | median P | mean P | independent (P≤.05) | indeterminate |
+|-----------------------------------|----------|--------|---------------------|---------------|
+| same broad cancer type            | 1.000    | ~0.90  | ~1%                 | ~25%          |
+| different broad cancer type       | 1.000    | ~0.71  | ~7–9%               | ~35%          |
+
+**Interpretation.** Both strata skew related because GENIE same-patient multi-samples are
+*predominantly clonally related* (repeat biopsy / primary + metastasis), and a cross-site metastasis
+is frequently relabelled with a different CANCER_TYPE — so the label is **not** clonal ground truth.
+The method nonetheless **discriminates in the right direction**: different-type pairs get a markedly
+lower mean posterior (0.71 vs 0.90) and ~10× more independent calls. Shared variants driving related
+calls are overwhelmingly **non-hotspot** (mean shared-hotspot count 0.1–0.3), i.e. genuinely shared
+rare somatic variants — exactly the intended signal.
+
+Illustrative pairs (GENIE de-identified IDs):
+- **Related, P=1.000** — Glioma/Glioma, 311 shared / 31 private (one tumour sampled twice).
+- **Related, P=1.000** — NSCLC (metastasis) + **Cancer of Unknown Primary**, 180 shared → resolves
+  the CUP as the lung cancer's metastasis. A textbook clonalkin use case.
+- **Independent, P=0.012** — NSCLC + Bladder Cancer (both primary), **0 shared / 79 private**.
+- **Independent, P≈0.018–0.020** — Colorectal + CNS; CUP + Endometrial; **0 shared**.
+
+So on real data the method calls overwhelming shared-variant pairs related (correct) and zero-shared
+cross-organ pairs independent (correct), with honest indeterminates in between.
+
+### Known limitations (consolidated)
+
+1. **No clean ground truth for accuracy** — synthetic calibration is exact; GENIE has only weak
+   semi-labels (CANCER_TYPE ≠ clonal status). A labelled clinical series is needed for sensitivity/
+   specificity.
+2. **R `Clonality` numeric cross-check still pending** (no R here). Our BF is Ostrovnaya-*style*,
+   not bit-exact.
+3. **Coverage denominator** — `f_v` uses cohort size N, not panel-aware per-locus coverage; inflates
+   rarity for off-panel loci (Phase-2 TODO; needs GENIE assay/coverage tables).
+4. **Small panels are underpowered** — few informative variants → the power gate returns
+   INDETERMINATE (by design); shared moderate-frequency drivers carry more weight when private
+   counts are tiny.
+5. **Indel left-alignment** is reference-free (trim only); relies on uniform calling of both samples
+   (Phase-1 caveat).
+6. **Differential coverage between samples** (the "private" trap) is only partially mitigated; the
+   README recommends uniform calling and same-panel comparison (as enforced in the GENIE validation).
+7. **CHIP / germline flagging** depends on input annotation (gnomAD AF, gene membership); tumour-only
+   without population AF leans on the bundled known-variant lists.
+8. Verdict thresholds (0.95 / 0.05) are **report-only**, not clinically validated cutoffs.

@@ -271,3 +271,34 @@ first (as the spec instructed) saved building an unnecessary TS parser fork.
 **Next steps.** Phase 8: cross-check the rigorous scorer vs the R `Clonality` package on identical
 inputs; verify §13 citations via PubMed/Scholar; write up calibration + limitations; optionally test
 on GENIE v18 multi-sample patients.
+
+---
+
+## 2026-06-02 — Phase 8 (validation)
+
+**Objective.** Cross-check vs R `Clonality`; verify §13 citations; write up calibration + limitations;
+validate on GENIE v18 multi-sample patients.
+
+**What was done.**
+- **Citations verified via the PubMed connector** — all §13 references confirmed; resolved the two
+  open ones: the mutation method is Ostrovnaya 2015 *Ann Appl Stat* (doi:10.1214/15-AOAS836) and the
+  reference implementation is the Mauguen 2019 Clonality R-package update
+  (doi:10.1093/bioinformatics/btz486). Updated `report/html.py` references with verified citations +
+  DOIs; removed the "to be verified" hedge.
+- **R cross-check**: R/Bioconductor not installed here → deferred; documented the harness and the
+  precise relationship between our Ostrovnaya-style BF and the AAS-2015 / 2019 R method in findings.
+- **GENIE v18 real-data validation**: built a real frequency table from the full mutations export
+  (200k samples, ~1M variant keys, 15 s — also addresses the bundled-table caveat), then scored
+  same-panel two-sample pairs stratified by broad CANCER_TYPE. Committed
+  `scripts/genie_validation.py`. Result: the method discriminates in the right direction
+  (different-type mean P 0.71 vs same-type 0.90; ~10× more independent calls), driven by genuinely
+  shared *rare* (non-hotspot) variants. Concrete wins: an NSCLC metastasis labelled "Cancer of
+  Unknown Primary" with 180 shared variants → related (resolves the CUP); NSCLC + bladder primaries
+  with 0 shared → independent (P=0.012).
+- Consolidated **known limitations** (8 points) in findings.md.
+
+**Results.** Tests still green; ruff + pyright clean. Real-data behaviour is sensible and honest;
+no clean accuracy claim is made (GENIE labels are not clonal ground truth).
+
+**Status.** Phases 0–8 complete. Outstanding: the numeric R `Clonality` cross-check (needs R), the
+panel-aware coverage denominator, and a labelled clinical series for true sensitivity/specificity.

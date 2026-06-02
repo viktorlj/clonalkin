@@ -38,6 +38,9 @@ Active development. Build proceeds in phases (see `CLAUDE.md` §12). Currently i
 - **Phase 6** — `clonalkin batch` cohort runner (parallel, resumable, deterministic).
 - **Phase 7** — privacy-first client-side web demo (`web/frontend`): the same core runs in the
   browser via Pyodide; nothing is uploaded or logged. Verified end-to-end (`web/verify_pyodide.mjs`).
+- **Phase 8** — validation: §13 citations verified (PubMed); calibration + known limitations in
+  `findings.md`; real-data sanity check on AACR GENIE v18 (`scripts/genie_validation.py`). The
+  numeric R `Clonality` cross-check is set up but pending an R environment.
 
 ## Install (dev)
 
