@@ -38,26 +38,12 @@ from clonalkin.models import (
     Variant,
     VariantOrigin,
 )
+from clonalkin.reference.known import HOTSPOTS as _HOTSPOTS
+from clonalkin.reference.known import PATHOGENIC as _PATHOGENIC
 
 _BASES = ("A", "C", "G", "T")
 _AUTOSOMES = tuple(str(i) for i in range(1, 23))
 _POS_MAX = 240_000_000
-
-# (gene, chrom, pos, ref, alt, hgvsp) — recurrent oncogenic hotspots (~GRCh37 coords).
-_HOTSPOTS: tuple[tuple[str, str, int, str, str, str], ...] = (
-    ("KRAS", "12", 25398284, "C", "T", "p.G12D"),
-    ("BRAF", "7", 140453136, "A", "T", "p.V600E"),
-    ("PIK3CA", "3", 178936091, "G", "A", "p.E545K"),
-    ("TP53", "17", 7578406, "C", "T", "p.R175H"),
-)
-
-# Rare pathogenic predisposition variants (syndrome genes) — low AF, P/LP.
-_PATHOGENIC: tuple[tuple[str, str, int, str, str, str, float], ...] = (
-    ("MLH1", "3", 37067240, "G", "A", "p.Q197*", 2e-4),
-    ("BRCA1", "17", 41245466, "G", "A", "p.R1443*", 3e-4),
-    ("APC", "5", 112175240, "C", "T", "p.R1450*", 1e-4),
-    ("TP53", "17", 7577559, "G", "A", "p.R248Q", 5e-5),
-)
 
 # Common germline SNP loci in panel genes — high population AF.
 _COMMON_GERMLINE_GENES = ("EGFR", "PTEN", "PIK3CA", "APC", "KIT", "MET", "FGFR2", "ATM")

@@ -93,3 +93,68 @@ across formats (proved by `test_indel_matching_invariant_across_maf_and_vcf`):
   web build is feasible if polars is heavy. **TODO:** test `polars` wheel availability in Pyodide
   before committing the client-side path.
 - Cross-check of the rigorous scorer vs R `Clonality` — Phase 8.
+
+---
+
+## 2026-06-02 — Phase 2 (classification & reference frequencies)
+
+### Single source of canonical knowledge (`reference/known.py`)
+
+Moved the hotspot and pathogenic-predisposition locus lists out of `simulate.py` into
+`reference/known.py`; the simulator now imports them. So the bundled knowledge base and the
+simulator are guaranteed consistent — **classify recognises every simulated confounder locus
+end-to-end** (resolves the Phase-1 TODO). `known.py` holds: `HOTSPOTS`, `PATHOGENIC`,
+`PREDISPOSITION_GENES`, `CHIP_GENES`, derived key sets, and a `KnownVariants` membership object.
+
+### Classification logic (`classify.py`)
+
+`classify_sample(sample, *, config, frequencies, known=None)` sets `origin` and `is_hotspot`:
+
+- **`is_hotspot`** comes from the frequency reference (recurrence), independent of origin.
+- **Pathogenic predisposition → GERMLINE in both assays.** Triggered by a known P/LP locus *or* a
+  P/LP `clinical_significance` string, **and** membership in a predisposition gene. Requiring the
+  gene check stops somatic oncogenic drivers (e.g. somatic *KRAS*) from being mislabelled germline.
+  Critically this path is AF-independent, so it catches the rare pathogenic germline alleles the
+  gnomAD filter misses (§1). Verified to work even from disk MAF (no `clinical_significance` column)
+  because the bundled known-pathogenic *keys* match.
+- **Tumour-normal otherwise trusts the upstream filter → SOMATIC** (per §3.1), *even for high
+  population AF*. This is a deliberate spec choice; documented so it's not surprising.
+- **Tumour-only**: high `pop_af` (> `gnomad_af_threshold`) → GERMLINE; CHIP-gene call with VAF <
+  `chip_vaf_threshold` → CHIP; else SOMATIC. Precedence: pathogenic → pop-AF → CHIP → somatic.
+
+Only `SOMATIC` enters the relatedness test (Phase 3); GERMLINE/CHIP are surfaced separately.
+
+### Background frequency `f_v` (`reference/frequencies.py`)
+
+- **Granularity fallback**: exact `chrom:pos:ref:alt` → `gene|HGVSp` → gene → floor `f_min`.
+- **Smoothing**: Jeffreys (+0.5): `f = (count + 0.5)/(n_covered + 1)`, clamped to `[f_min, 1)`.
+  A covered-but-never-seen locus clamps up to `f_min`; a saturated locus never reaches 1.0.
+- **Hot path is pure** (dict + arithmetic, no numpy/polars) → Pyodide-safe. polars is imported
+  **lazily** only inside `write_parquet`/`load_frequencies`, so importing the module for scoring
+  does not pull polars into the browser build. (This is the pattern to keep using for the core.)
+- **Bundled fallback** (`bundled_fallback()`): in-memory, code-generated — no file to ship. Gives
+  the canonical hotspots an elevated `f_v` (~2%, count 200 / 10 000) and floors everything else, so
+  the tool runs without a GENIE export (clearly labelled `weak: true` in its meta).
+
+### `make-reference` / `build.py`
+
+Builds the parquet from a GENIE mutation export (MAF-style TSV): counts distinct samples per
+variant at exact/AA/gene granularity, flags hotspots, records provenance. CLI wired:
+`clonalkin make-reference --genie … [--panel …] --out freq.parquet [--genie-version …]`.
+
+- **Parquet is self-describing**: one row per (level, key) with count/n_covered/f_v/hotspot, plus a
+  single `__meta__` row carrying provenance JSON (genie_version, panel, n_total, hotspot thresholds).
+  Avoids a pyarrow dependency and keeps it one file. `load_frequencies` reconstructs the table.
+- **Hotspot rule**: `count ≥ hotspot_min_count` (default 2) **and** `count/N ≥ hotspot_min_freq`
+  (default 0.01). The absolute-count floor lets tiny test cohorts behave sanely; the frequency
+  threshold is the real criterion on GENIE-scale N.
+- **Panel BED** (optional) restricts which loci enter the table (bisect-based interval membership,
+  0-based half-open). 
+
+**GOTCHA / TODO (coverage denominator).** `f_v`'s denominator should be *samples with adequate
+coverage at the locus*, which is panel-dependent — this is the panel-bias confounder. v1 uses the
+full cohort size `N` for every locus (a panel BED only filters loci, it does not yet adjust the
+denominator). This **inflates rarity** for loci not on every panel, overstating evidence. Proper
+per-locus panel-aware coverage needs GENIE's `genomic_information` + `data_clinical_sample` tables;
+deferred to Phase 8 with the real GENIE v18 export. Flagged here so the rigorous-scoring calibration
+in Phase 3 is interpreted with this in mind.

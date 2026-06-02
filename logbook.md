@@ -61,3 +61,47 @@ independent pair.
 **Next steps.** Await review. Then Phase 2: `classify` (germline/somatic/CHIP/hotspot) + `f_v`
 frequency lookup + `make-reference` + bundled fallback table (must recognise the simulator's
 `_PATHOGENIC`/`_HOTSPOTS` loci end-to-end). Also: verify polars-under-Pyodide before the web phase.
+
+---
+
+## 2026-06-02 — Phase 2 (classification & reference frequencies)
+
+**Objective.** Implement variant classification (§3) and the background-frequency machinery
+(`f_v` lookup, `make-reference`, bundled fallback) per §2.2/§8, with the three required proofs:
+high-pop-AF tumour-only excluded from somatic; predisposition P/LP routed to germline; CHIP low-VAF
+flagged.
+
+**Approach.** TDD per module. First refactored the canonical hotspot/pathogenic locus lists into a
+new single-source module `reference/known.py` (imported by both the simulator and classify), which
+makes "classify recognises simulator loci" true by construction and resolves the Phase-1 TODO.
+
+**What was built.**
+
+- **`reference/known.py`** — bundled biological knowledge: `HOTSPOTS`, `PATHOGENIC`,
+  `PREDISPOSITION_GENES`, `CHIP_GENES`, derived key sets, `KnownVariants` membership object,
+  `bundled_known()`. `simulate.py` refactored to import `HOTSPOTS`/`PATHOGENIC` from here.
+- **`reference/frequencies.py`** — `FrequencyTable` with exact→AA→gene→floor resolution, Jeffreys
+  smoothing, `[f_min, 1)` clamp; `is_hotspot`; self-describing parquet (de)serialisation with a
+  `__meta__` provenance row (polars imported lazily so the scoring hot path stays Pyodide-light);
+  `bundled_fallback()` in-memory table; `load_frequencies()`.
+- **`classify.py`** — `classify_sample` with the precedence pathogenic→pop-AF→CHIP→somatic, the
+  tumour-normal "trust the filter" rule, and hotspot flagging from the frequency reference.
+- **`reference/build.py` + `make-reference` CLI** — build the frequency parquet from a GENIE export
+  (count distinct samples per variant at three granularities, hotspot flagging, optional panel-BED
+  locus restriction via bisect, provenance metadata).
+
+**Results.** 73 tests pass (22 new); ruff + format + pyright clean. End-to-end smoke on the
+`germline_confounded` disk example (tumour-only): 23 somatic / 5 germline (3 common + 2 pathogenic),
+2 hotspots flagged, pathogenic predisposition correctly routed to germline despite MAF carrying no
+`clinical_significance` column (matched via bundled known-pathogenic keys).
+
+**Interpretation.** The classifier cleanly separates the scoreable somatic set from the two
+dangerous confounders, and `f_v` gives rare variants high informativeness while hotspots get a much
+larger (down-weighting) frequency. The one honest weakness — `f_v` uses cohort size `N` as the
+coverage denominator rather than panel-aware per-locus coverage — is documented and deferred to
+Phase 8; it inflates rarity for off-panel loci, which Phase 3 calibration must keep in mind.
+
+**Next steps.** Phase 3: scoring (`scoring/mutations.py`) — explainable additive `w_v = log(theta/f_v)`
+layer, then the rigorous Ostrovnaya-2015 marginal-likelihood/LRT → Bayes factor → posterior +
+verdict + power gate; calibration over simulations; prove shared germline/hotspots don't flip an
+independent pair.

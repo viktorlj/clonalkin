@@ -68,9 +68,16 @@ def make_reference(
     genie: Path = typer.Option(..., "--genie", help="GENIE mutations export"),
     panel: Path | None = typer.Option(None, "--panel", help="Panel BED"),
     out: Path = typer.Option(..., "--out", help="Output frequency parquet"),
+    genie_version: str | None = typer.Option(None, "--genie-version", help="Recorded in metadata"),
 ) -> None:
     """Build the GENIE-derived background-frequency table."""
-    raise NotImplementedError("make-reference is implemented in Phase 2")
+    from clonalkin.reference.build import build_reference
+
+    table = build_reference(genie, panel, out, genie_version=genie_version)
+    typer.echo(
+        f"Wrote frequency table to {out} "
+        f"(samples={table.n_total}, exact={len(table.exact)}, hotspots={len(table.hotspot_keys)})"
+    )
 
 
 @app.command()
