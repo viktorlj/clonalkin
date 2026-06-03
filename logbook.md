@@ -302,3 +302,27 @@ no clean accuracy claim is made (GENIE labels are not clonal ground truth).
 
 **Status.** Phases 0–8 complete. Outstanding: the numeric R `Clonality` cross-check (needs R), the
 panel-aware coverage denominator, and a labelled clinical series for true sensitivity/specificity.
+
+---
+
+## 2026-06-03 — Pan-cancer GENIE clonality survey + parser fix
+
+**Objective.** Hunt interesting real cases (esp. independent same-type tumours) across tumour types
+on MSK-IMPACT, and write it up.
+
+**What was done.**
+- Found a real-data parser bug (GENIE uses `-1` as a missing-count sentinel → violated the model's
+  `ge=0`); MAF/VCF parsers now map negative count/AF sentinels to `None`. Tested; committed.
+- Built `scripts/genie_clonality_hunt.py` — per-cancer-type verdict distribution over same-panel
+  MSK-IMPACT pairs, with driver-discordance exemplars for independent calls.
+- Surveyed 10 tumour types (~2,600 pairs). Same-type pairs are predominantly related (60–91%);
+  independent fraction highest in lung (~9%) and endometrial (~5%) — the known multiple-primary
+  settings; indeterminate fraction tracks TMB/panel power (ovarian 40% … bladder 8%). Independent
+  calls corroborated by mutually-exclusive driver discordance.
+- Lung deep-dive: 1,634 scored NSCLC pairs → 155 independent (candidate second primaries); the
+  EGFR-vs-KRAS exemplar reproduces Girard 2009. Rendered example reports (related vs independent vs
+  CUP-resolution) — surfaced to the user, not committed (real-patient-derived).
+- Wrote it up in `findings.md` (pan-cancer survey table + interpretation + caveats).
+
+**Results.** All gates green. The method behaves sensibly and discriminates on real pan-cancer data,
+with biological corroboration; no clean accuracy claim made (no clonal ground truth).

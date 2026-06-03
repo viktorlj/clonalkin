@@ -502,3 +502,67 @@ cross-organ pairs independent (correct), with honest indeterminates in between.
 7. **CHIP / germline flagging** depends on input annotation (gnomAD AF, gene membership); tumour-only
    without population AF leans on the bundled known-variant lists.
 8. Verdict thresholds (0.95 / 0.05) are **report-only**, not clinically validated cutoffs.
+
+---
+
+## 2026-06-03 — Pan-cancer real-data clonality survey (AACR GENIE v18, MSK-IMPACT)
+
+Extended the Phase-8 GENIE validation to a per-cancer-type survey, restricted to **MSK-IMPACT**
+panels (deep, uniform coverage) and **same-panel** same-patient pairs (so private calls are not just
+coverage differences). Scored with the full GENIE frequency reference (200k samples). Reproducible:
+`scripts/genie_clonality_hunt.py`. A parser robustness fix came out of this run (GENIE encodes
+missing counts as `-1`; the MAF/VCF parsers now map negative sentinels to `None`).
+
+### Verdict distribution by tumour type (≤500 same-panel pairs/type)
+
+| Cancer type                 |   n | related% | independent% | indeterminate% |
+|-----------------------------|----:|---------:|-------------:|---------------:|
+| Non-Small Cell Lung Cancer  | 456 |       62 |          **9** |             29 |
+| Endometrial Cancer          |  99 |       84 |          **5** |             11 |
+| Colorectal Cancer           | 305 |       85 |            3 |             12 |
+| Melanoma                    | 105 |       84 |            3 |             13 |
+| Bladder Cancer              | 476 |       91 |            1 |              8 |
+| Pancreatic Cancer           | 166 |       66 |            1 |             33 |
+| Prostate Cancer             | 287 |       67 |            1 |             32 |
+| Breast Cancer               | 463 |       76 |            0 |             24 |
+| Glioma                      | 249 |       74 |            0 |             26 |
+| Ovarian Cancer              |  65 |       60 |            0 |             40 |
+
+### Findings
+
+1. **Same-patient, same-type pairs are predominantly RELATED (60–91%)** — expected, since repeat
+   sampling of one cancer (primary + metastasis / recurrence) dominates multi-sampling. The method
+   does not over-call independence.
+2. **The independent fraction is highest exactly where multiple primaries are a known clinical
+   entity**: **lung (~9%)** — field cancerisation / multiple primary lung cancer — and
+   **endometrial (~5%)** — multifocal / synchronous disease. This matches the §1 motivating
+   scenarios and is a non-trivial, biologically-aligned signal.
+3. **The indeterminate fraction tracks tumour mutational burden / panel informativeness**: high in
+   low-TMB types (ovarian 40%, pancreatic 33%, prostate 32%), low in high-TMB types (bladder 8%,
+   CRC 12%). This is the **power gate behaving correctly** — it refuses to decide when too few
+   informative variants clear the panel, rather than guessing.
+4. **Independent calls are corroborated by driver discordance.** Every per-type independent exemplar
+   carried **mutually-exclusive driver genes** between the two tumours (e.g. lung EGFR vs KRAS,
+   ALK/ROS1 vs RET). That is biological evidence of independence beyond the unreliable clinical
+   label — so these are not circular re-statements of the label.
+
+### Lung deep-dive (the §1 headline scenario)
+
+All MSK-IMPACT NSCLC same-panel pairs (n=1,791; 1,634 scored): **1,036 related / 443 indeterminate /
+155 independent**. The 155 independent pairs are candidate **second primary lung cancers**. The
+canonical example — two LUAD *primaries*, one **EGFR**-mutant and one **KRAS**-mutant (mutually
+exclusive lung-adeno drivers, so clonally impossible) — scores 0/61 shared → **INDEPENDENT
+(P=0.016)**, directly reproducing Girard et al. (Chest 2009, the paper clonalkin cites). A
+primary + metastasis from the same patient/panel scores **RELATED (P=1.000, BF≈1e178)**. So on
+identical inputs the tool separates a second primary from an intrapulmonary metastasis — the exact
+clinical decision the tool targets. (Reports rendered ad hoc; not committed — real-patient-derived.)
+
+### Caveats specific to this survey
+
+- **No clonal ground truth**; the labels (CANCER_TYPE / primary-vs-met) are not clonal status. The
+  driver-discordance corroboration is the strongest available independent evidence.
+- The "**0% independent**" types here (breast, glioma, ovarian) reflect *this same-type same-patient
+  slice* being dominated by genuinely related pairs — **not** a method limitation. The classic
+  independent breast scenario (contralateral primaries) was not specifically targeted and would
+  require pairing across laterality.
+- Tumour-only, GRCh37, full-cohort `f_v` (the panel-aware coverage caveat still applies).
