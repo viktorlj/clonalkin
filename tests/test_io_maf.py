@@ -129,6 +129,20 @@ def test_maf_round_trip_preserves_keys_and_annotation(tmp_path: Path) -> None:
     assert fingerprint(parsed) == fingerprint(sv)
 
 
+def test_negative_count_sentinels_become_none(tmp_path: Path) -> None:
+    # GENIE and some callers use -1 as a "missing" sentinel for count/depth fields.
+    maf = _write(
+        tmp_path / "neg.maf",
+        "Hugo_Symbol\tChromosome\tStart_Position\tEnd_Position\tReference_Allele\t"
+        "Tumor_Seq_Allele2\tt_depth\tt_ref_count\tt_alt_count\tgnomAD_AF\tTumor_Sample_Barcode\n"
+        "KRAS\t12\t25398284\t25398284\tC\tT\t-1\t-1\t-1\t-1\tTUM_A\n",
+    )
+    v = read_maf(maf, genome=Genome.GRCH37, assay=AssayType.TUMOR_NORMAL).variants[0]
+    assert v.t_depth is None and v.t_ref_count is None and v.t_alt_count is None
+    assert v.pop_af is None
+    assert v.key == "12:25398284:C:T"
+
+
 def test_segments_attached_when_provided(tmp_path: Path) -> None:
     # read_maf should accept pre-parsed segments to bundle into SampleVariants.
     maf = _write(

@@ -153,6 +153,10 @@ def read_vcf(
             depth = dp
             if depth is None and ad_parts and all(x is not None for x in ad_parts):
                 depth = sum(x for x in ad_parts if x is not None)
+            # Treat negative sentinels (e.g. -1 for missing) as absent.
+            ref_count = None if ref_count is not None and ref_count < 0 else ref_count
+            alt_count = None if alt_count is not None and alt_count < 0 else alt_count
+            depth = None if depth is not None and depth < 0 else depth
 
             gene, hgvsp, effect = _parse_ann(info, alt)
             if gene is None and csq_fields:

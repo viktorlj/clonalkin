@@ -57,6 +57,12 @@ def _opt_int(value: object) -> int | None:
         return None
 
 
+def _opt_count(value: object) -> int | None:
+    """Parse a non-negative depth/count; treat negative sentinels (e.g. GENIE -1) as missing."""
+    n = _opt_int(value)
+    return None if n is None or n < 0 else n
+
+
 def _opt_float(value: object) -> float | None:
     s = _opt_str(value)
     if s is None:
@@ -65,6 +71,12 @@ def _opt_float(value: object) -> float | None:
         return float(s)
     except ValueError:
         return None
+
+
+def _opt_af(value: object) -> float | None:
+    """Parse a population AF in [0, 1]; out-of-range sentinels (e.g. -1) become missing."""
+    f = _opt_float(value)
+    return None if f is None or not (0.0 <= f <= 1.0) else f
 
 
 def _is_null_allele(allele: object) -> bool:
@@ -139,10 +151,10 @@ def read_maf(
                 gene=_opt_str(row.get("Hugo_Symbol")),
                 hgvsp=_opt_str(row.get("HGVSp_Short")),
                 variant_classification=_opt_str(row.get("Variant_Classification")),
-                t_depth=_opt_int(row.get("t_depth")),
-                t_ref_count=_opt_int(row.get("t_ref_count")),
-                t_alt_count=_opt_int(row.get("t_alt_count")),
-                pop_af=_opt_float(row.get(pop_af_col)) if pop_af_col else None,
+                t_depth=_opt_count(row.get("t_depth")),
+                t_ref_count=_opt_count(row.get("t_ref_count")),
+                t_alt_count=_opt_count(row.get("t_alt_count")),
+                pop_af=_opt_af(row.get(pop_af_col)) if pop_af_col else None,
             )
         )
 
