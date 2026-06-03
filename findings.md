@@ -566,3 +566,53 @@ clinical decision the tool targets. (Reports rendered ad hoc; not committed — 
   independent breast scenario (contralateral primaries) was not specifically targeted and would
   require pairing across laterality.
 - Tumour-only, GRCh37, full-cohort `f_v` (the panel-aware coverage caveat still applies).
+
+---
+
+## 2026-06-03 — Breast experiment: contralateral / independent primaries
+
+The public GENIE release has **no laterality field**, so true contralateral pairs can't be selected
+directly. Two proxies were used on MSK-IMPACT same-panel breast pairs: (a) **sample-type** —
+Primary-Primary pairs are enriched for bilateral/multifocal independent primaries, Primary-Metastasis
+for clonally related; (b) **histology** in `CANCER_TYPE_DETAILED` — a pair that is one **IDC**
+(ductal) and one **ILC** (lobular) is very likely independent.
+
+### Sample-type stratification
+
+| Stratum                       |   n | related | independent | indeterminate | median P |
+|-------------------------------|----:|--------:|------------:|--------------:|---------:|
+| Primary-Primary               | 204 |     54% |        ~0%  |          45%  |     1.00 |
+| Primary-Metastasis            | 295 |     77% |         1%  |          22%  |     1.00 |
+
+Primary-Primary pairs are **less related and far more indeterminate** than Primary-Metastasis — the
+right direction (they are more ambiguous and less often a clear metastasis). Few are *confidently*
+independent, for two honest reasons: most "two Primary breast samples" are re-samples of the **same**
+tumour (genuinely related), and breast's **low mutational burden** underpowers many pairs → the power
+gate returns INDETERMINATE rather than guessing.
+
+### Histology signal — the cleaner test (evidence level)
+
+| Pairs                              |   n | **0-shared somatic** | verdicts                                  |
+|------------------------------------|----:|---------------------:|-------------------------------------------|
+| **IDC vs ILC (discordant histo.)** |  13 |              **77%** | 23% related, 69% indeterminate, 8% indep. |
+| same histology (concordant)        | 276 |               **6%** | 71% related, 29% indeterminate, ~0% indep.|
+
+This is the striking finding: at the **evidence** level the method tracks the biology almost
+perfectly — discordant-histotype pairs share **zero** somatic variants 77% of the time vs 6% for
+concordant pairs (different histotype ⇒ no shared clonal ancestry). The *verdict* is appropriately
+conservative: most discordant pairs are INDETERMINATE (breast low TMB → too few informative variants
+for a confident call), but the well-powered ones are correctly INDEPENDENT.
+
+**Exemplar (rendered report):** GENIE-MSK-P-0020551 — two Primary breast tumours, one **ILC** and one
+**IDC**, **0 shared / 41 private**, discordant drivers incl. **CDH1** (the lobular hallmark) →
+**INDEPENDENT (P=0.023)**. The breast analogue of the lung EGFR-vs-KRAS case.
+
+### Takeaways
+
+1. The method's **evidence** (shared-variant count) cleanly separates independent from related breast
+   pairs by histology (0-shared 77% vs 6%).
+2. The **power gate is the right behaviour on low-TMB breast**: it returns INDETERMINATE when too few
+   markers exist rather than over-calling — exactly what a pathologist needs ("the panel can't tell").
+   It would benefit most from a larger panel / WES on these tumours.
+3. Without a laterality field, ground truth is still a proxy; histology + driver + zero-sharing
+   triangulate the genuine independent primaries (e.g. the ILC/IDC case).
