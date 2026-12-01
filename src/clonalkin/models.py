@@ -236,6 +236,11 @@ class EvidenceRow(BaseModel):
     weight: float
     is_hotspot: bool = False
     shared: bool = True
+    # Population-AF / clinical evidence behind germline calls and germline-suspect flags
+    # (§3.1). Present in gnomAD at *any* AF is a germline cue, especially at VAF≈0.5 in
+    # tumour-only data where it cannot be cleanly separated from a somatic call.
+    pop_af: float | None = None
+    clinical_significance: str | None = None
 
 
 class CopyNumberMetrics(BaseModel):

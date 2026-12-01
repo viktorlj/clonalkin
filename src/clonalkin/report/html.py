@@ -80,61 +80,64 @@ _VERDICT_ALERT = {
 }
 
 # Inline subset of molpath.css tokens + the components this report uses. Kept in sync
-# with molpath-design/molpath.css (steel-blue palette, JetBrains Mono, --mp-* tokens).
+# with molpath-design/molpath.css (refined Nordic steel palette, DM Sans + JetBrains Mono).
 _CSS = """
 :root{
-  --mp-bg-1:#f7f6f4; --mp-bg-2:#eceae6; --mp-panel:#ffffff;
-  --mp-ink:#213448; --mp-ink-soft:#3d5468;
-  --mp-accent:#547792; --mp-accent-hover:#436178; --mp-accent-2:#94b4c1;
-  --mp-border:#94b4c1; --mp-danger:#8f1f1f;
+  --mp-bg-1:#f6f5f2; --mp-bg-2:#eceae4; --mp-surface-subtle:#eff3f6; --mp-panel:#ffffff;
+  --mp-ink:#1b2d40; --mp-ink-soft:#485e72;
+  --mp-accent:#3d6480; --mp-accent-hover:#2d4d64; --mp-accent-2:#89aebc; --mp-accent-live:#2a7470;
+  --mp-border:#d8e1e8; --mp-border-strong:#94b4c1; --mp-danger:#8f1f1f;
   --mp-success-bg:#e8f5e9; --mp-success-border:#4caf50; --mp-success-ink:#1b5e20;
   --mp-info-bg:#e3f2fd; --mp-info-border:#2196f3; --mp-info-ink:#0d47a1;
   --mp-warning-bg:#fff3e0; --mp-warning-border:#ff9800; --mp-warning-ink:#e65100;
-  --mp-font:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --mp-fs-xs:0.75rem; --mp-fs-sm:0.84rem; --mp-fs-base:0.94rem; --mp-fs-lg:1.1rem;
-  --mp-radius-sm:8px; --mp-radius-md:10px; --mp-radius-lg:14px;
-  --mp-shadow-card:0 4px 16px rgba(36,24,4,.05);
+  --mp-sans:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mp-font:var(--mp-sans);
+  --mp-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --mp-fs-xs:0.8125rem; --mp-fs-sm:0.875rem; --mp-fs-base:1rem; --mp-fs-lg:1.25rem;
+  --mp-radius-sm:8px; --mp-radius-md:12px; --mp-radius-lg:16px;
+  --mp-shadow-card:0 1px 2px rgba(27,45,64,.04),0 6px 20px rgba(27,45,64,.04);
 }
 *,*::before,*::after{box-sizing:border-box;}
-body{margin:0;min-height:100vh;font-family:var(--mp-font);font-size:var(--mp-fs-base);
-  color:var(--mp-ink);background:var(--mp-bg-1);line-height:1.55;}
-.mp-background-glow{position:fixed;width:40vw;height:40vw;right:-10vw;bottom:-15vw;
-  background:radial-gradient(circle,rgba(84,119,146,.16),transparent 60%);
+body{margin:0;min-height:100vh;font-family:var(--mp-sans);font-size:var(--mp-fs-base);
+  color:var(--mp-ink);background:var(--mp-bg-1);line-height:1.6;-webkit-font-smoothing:antialiased;}
+.mp-background-glow{position:fixed;width:44vw;height:44vw;right:-12vw;bottom:-16vw;
+  background:radial-gradient(circle,rgba(61,100,128,.1),transparent 62%);
   pointer-events:none;z-index:-1;}
-.mp-layout{width:94vw;max-width:920px;margin:28px auto 40px;display:grid;gap:18px;}
+.mp-layout{width:94vw;max-width:920px;margin:28px auto 40px;display:grid;gap:20px;}
 .mp-panel{background:var(--mp-panel);border:1px solid var(--mp-border);
-  border-radius:var(--mp-radius-lg);padding:22px 28px;box-shadow:var(--mp-shadow-card);}
-h1{margin:0;font-size:clamp(1.3rem,2.2vw,1.9rem);font-weight:700;}
-h2{margin:0 0 10px;font-size:var(--mp-fs-lg);font-weight:600;}
-.mp-eyebrow{margin:0 0 4px;font-size:var(--mp-fs-xs);letter-spacing:.1em;
+  border-radius:var(--mp-radius-lg);padding:24px 30px;box-shadow:var(--mp-shadow-card);}
+h1{margin:0;font-size:clamp(1.5rem,2.4vw,2rem);font-weight:600;letter-spacing:-.025em;line-height:1.15;}
+h2{margin:0 0 10px;font-size:var(--mp-fs-lg);font-weight:600;letter-spacing:-.02em;}
+.mp-eyebrow{margin:0 0 4px;font-family:var(--mp-mono);font-size:var(--mp-fs-xs);font-weight:500;letter-spacing:.06em;
   text-transform:uppercase;color:var(--mp-accent);}
 .mp-subtitle{margin:6px 0 0;color:var(--mp-ink-soft);font-size:var(--mp-fs-sm);}
 .mp-soft{color:var(--mp-ink-soft);}
 .mp-section-note{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);margin:0 0 10px;}
 .brand{display:flex;align-items:center;gap:10px;}
-.brand-mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;
-  background:var(--mp-accent);color:#fff;font-weight:700;font-size:.8rem;}
-.brand-name{font-weight:600;letter-spacing:.01em;}
+.brand-mark{display:inline-grid;place-items:center;min-inline-size:36px;block-size:32px;padding-inline:6px;border-radius:var(--mp-radius-sm);
+  background:var(--mp-ink);color:#fff;font-family:var(--mp-mono);font-weight:600;font-size:.8125rem;letter-spacing:-.02em;}
+.brand-name{font-weight:600;letter-spacing:-.02em;}
 .mp-alert{border-radius:var(--mp-radius-md);padding:16px 18px;border:1px solid;}
 .mp-alert-success{background:var(--mp-success-bg);border-color:var(--mp-success-border);color:var(--mp-success-ink);}
 .mp-alert-info{background:var(--mp-info-bg);border-color:var(--mp-info-border);color:var(--mp-info-ink);}
 .mp-alert-warning{background:var(--mp-warning-bg);border-color:var(--mp-warning-border);color:var(--mp-warning-ink);}
-.verdict-label{font-size:1.3rem;font-weight:700;margin:.1rem 0;}
-.verdict-metrics{font-size:var(--mp-fs-sm);opacity:.95;}
+.verdict-label{font-size:1.3rem;font-weight:600;margin:.1rem 0;letter-spacing:-.02em;}
+.verdict-metrics{font-family:var(--mp-mono);font-variant-numeric:tabular-nums;font-size:var(--mp-fs-sm);opacity:.95;}
 .power{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);margin:.5rem 0 0;}
-.mp-bar-track{height:7px;background:#ece8dc;border-radius:4px;overflow:hidden;margin:.6rem 0 .2rem;}
+.mp-bar-track{height:7px;background:var(--mp-surface-subtle);border-radius:4px;overflow:hidden;margin:.6rem 0 .2rem;}
 .mp-bar-fill{height:100%;border-radius:4px;background:var(--mp-accent);}
 .stats{display:flex;flex-wrap:wrap;gap:22px;margin-top:6px;}
 .stat{display:flex;flex-direction:column;}
-.stat-value{font-size:1.4rem;font-weight:700;line-height:1;}
-.stat-label{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);text-transform:uppercase;letter-spacing:.06em;margin-top:3px;}
+.stat-value{font-family:var(--mp-mono);font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:600;line-height:1;}
+.stat-label{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);margin-top:4px;}
 table{border-collapse:collapse;width:100%;font-size:var(--mp-fs-sm);margin-top:4px;}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e7e4dd;}
-th{color:var(--mp-ink-soft);font-weight:600;font-size:var(--mp-fs-xs);text-transform:uppercase;letter-spacing:.05em;}
-td.num{text-align:right;font-variant-numeric:tabular-nums;}
-.tag{display:inline-block;font-size:.68rem;padding:.05rem .45rem;border-radius:6px;
-  background:#eef2f4;color:var(--mp-accent);border:1px solid var(--mp-accent-2);}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--mp-border);}
+th{color:var(--mp-ink-soft);font-weight:600;font-size:var(--mp-fs-xs);}
+td.num{text-align:right;font-family:var(--mp-mono);font-variant-numeric:tabular-nums;}
+.tag{display:inline-block;font-family:var(--mp-mono);font-size:.72rem;padding:.05rem .45rem;border-radius:6px;
+  background:var(--mp-surface-subtle);color:var(--mp-accent);border:1px solid var(--mp-border-strong);}
 .tag.hot{background:#fff3e0;color:var(--mp-warning-ink);border-color:var(--mp-warning-border);}
+.tag.germ{background:#fdecef;color:#9b1c31;border-color:#f3b8c2;}
 .summary td:first-child{color:var(--mp-ink-soft);width:55%;}
 details{margin:.5rem 0;}
 summary{cursor:pointer;font-weight:600;color:var(--mp-accent);}
@@ -144,8 +147,8 @@ ol.refs{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);padding-left:1.2rem;}
 ol.refs li{margin-bottom:.4rem;}
 .site-footer{font-size:var(--mp-fs-xs);color:var(--mp-ink-soft);line-height:1.6;}
 .site-footer a{color:var(--mp-accent);}
-@keyframes mp-fade-up{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
-.mp-animate-in{animation:mp-fade-up .6s ease-out both;}
+@keyframes mp-fade-up{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+.mp-animate-in{animation:mp-fade-up .46s cubic-bezier(.22,1,.36,1) both;}
 @media (prefers-reduced-motion:reduce){.mp-animate-in{animation:none;}}
 @media (max-width:700px){.mp-panel{padding:16px 18px;}}
 """
@@ -177,6 +180,10 @@ def _fmt_fv(v: float) -> str:
 
 def _fmt_w(w: float) -> str:
     return f"{w:+.2f}"
+
+
+def _fmt_af(v: float | None) -> str:
+    return "—" if v is None else f"{v:.1e}"
 
 
 # --------------------------------------------------------------------------- #
@@ -258,11 +265,16 @@ def _evidence_table(rows: list[EvidenceRow], *, shared: bool) -> str:
     )
     head = (
         f"<tr><th>Gene</th><th>HGVSp</th><th>Variant</th>{vaf_head}"
-        "<th class='num'>f_v</th><th class='num'>w_v</th><th>flags</th></tr>"
+        "<th class='num'>f_v</th><th class='num'>w_v</th>"
+        "<th class='num'>gnomAD AF</th><th>flags</th></tr>"
     )
     body = []
     for r in rows:
-        hot = '<span class="tag hot">hotspot</span>' if r.is_hotspot else ""
+        flags = '<span class="tag hot">hotspot</span>' if r.is_hotspot else ""
+        # Present in gnomAD at any AF is a germline cue; in the *shared somatic* table this
+        # marks a variant that may be uncaught (rare) germline rather than clonal evidence.
+        if r.pop_af is not None and r.shared:
+            flags += '<span class="tag germ">gnomAD&#8201;→&#8201;germline?</span>'
         if shared:
             vaf_cells = (
                 f"<td class='num'>{_fmt_vaf(r.vaf_a)}</td><td class='num'>{_fmt_vaf(r.vaf_b)}</td>"
@@ -273,7 +285,8 @@ def _evidence_table(rows: list[EvidenceRow], *, shared: bool) -> str:
         body.append(
             f"<tr><td>{_e(r.gene)}</td><td>{_e(r.hgvsp)}</td><td>{_e(r.key)}</td>"
             f"{vaf_cells}<td class='num'>{_fmt_fv(r.f_v)}</td>"
-            f"<td class='num'>{_fmt_w(r.weight)}</td><td>{hot}</td></tr>"
+            f"<td class='num'>{_fmt_w(r.weight)}</td>"
+            f"<td class='num'>{_fmt_af(r.pop_af)}</td><td>{flags}</td></tr>"
         )
     return f"<table>{head}{''.join(body)}</table>"
 
@@ -282,7 +295,12 @@ def _shared_section(result: PairResult) -> str:
     return (
         '<section class="mp-panel"><h2>Shared somatic variants</h2>'
         '<p class="mp-section-note">Sorted by evidence weight w_v = log(theta / f_v): rare shared '
-        "variants (large w_v) are strong evidence, shared hotspots (small w_v) are weak.</p>"
+        "variants (large w_v) are strong evidence, shared hotspots (small w_v) are weak. "
+        "A <span class='tag germ'>gnomAD&#8201;→&#8201;germline?</span> flag marks a variant "
+        "present in gnomAD at any frequency: in tumour-only data (no matched normal) this may be "
+        "uncaught rare <em>germline</em> — shared by construction — rather than clonal evidence, "
+        "especially at VAF≈0.5. Such variants inflate the score; weigh the verdict on the "
+        "unflagged shared variants.</p>"
         f"{_evidence_table(result.shared, shared=True)}</section>"
     )
 

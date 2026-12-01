@@ -4,22 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>clonalkin — clonal kinship of two tumours</title>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="molpath.css">
   <style>
-    .ck-brand-mark { display:inline-grid; place-items:center; width:30px; height:30px;
-      border-radius:8px; background:var(--mp-accent); color:#fff; font-weight:700; font-size:.8rem; }
+    .ck-brand-mark { display:inline-grid; place-items:center; min-inline-size:36px; block-size:32px; padding-inline:6px;
+      border-radius:var(--mp-radius-sm); background:var(--mp-ink); color:#fff; font-family:var(--mp-mono); font-weight:600; font-size:.8125rem; letter-spacing:-.02em; }
     .ck-controls { display:flex; flex-wrap:wrap; gap:var(--mp-space-md); align-items:flex-end; }
     .ck-field { display:flex; flex-direction:column; gap:4px; }
-    .ck-field label { font-size:var(--mp-fs-xs); color:var(--mp-ink-soft);
-      text-transform:uppercase; letter-spacing:.06em; }
+    .ck-field label { font-size:var(--mp-fs-xs); color:var(--mp-ink-soft); font-weight:500; }
     .ck-report-frame { width:100%; height:80vh; border:1px solid var(--mp-border);
       border-radius:var(--mp-radius-md); background:#fff; }
     .ck-status { font-size:var(--mp-fs-sm); color:var(--mp-ink-soft); }
     textarea { font-family:var(--mp-mono); font-size:var(--mp-fs-xs); width:100%; min-height:120px;
-      border:1px solid var(--mp-border); border-radius:var(--mp-radius-sm); padding:8px; }
-    .ck-tabs { display:flex; gap:var(--mp-space-sm); margin-bottom:var(--mp-space-md); }
-    .ck-tab.active { background:var(--mp-accent); color:#fff; border-color:transparent; }
+      border:1px solid var(--mp-border); border-radius:var(--mp-radius-sm); padding:8px; color:var(--mp-ink); }
+    .ck-tabs { display:inline-flex; gap:2px; padding:4px; border:1px solid var(--mp-border); border-radius:var(--mp-radius-sm);
+      background:var(--mp-surface-subtle); margin-bottom:var(--mp-space-md); }
+    .ck-tab { border:none; background:transparent; color:var(--mp-ink-soft); border-radius:6px; }
+    .ck-tab.active { background:var(--mp-panel); color:var(--mp-ink); box-shadow:0 1px 3px rgba(27,45,64,.08); }
     .ck-paste-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--mp-space-md); }
     @media (max-width:700px){ .ck-paste-grid{ grid-template-columns:1fr; } }
   </style>

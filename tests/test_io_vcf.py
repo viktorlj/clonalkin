@@ -76,6 +76,45 @@ def test_ann_annotation_parsed(tmp_path: Path) -> None:
     assert v.hgvsp == "p.Gly12Asp"
 
 
+def test_csq_pop_af_and_clin_sig_parsed(tmp_path: Path) -> None:
+    # Real VEP CSQ exposes population AF (gnomAD_AF, MAX_AF/popmax) and CLIN_SIG;
+    # these drive tumour-only germline filtering (§3.1) and must reach the Variant.
+    csq_hdr = (
+        '##INFO=<ID=CSQ,Number=.,Type=String,Description="Consequence annotations '
+        "from Ensembl VEP. Format: Allele|Consequence|SYMBOL|HGVSp|gnomAD_AF|MAX_AF|"
+        'CLIN_SIG">\n'
+    )
+    hdr = _HDR + csq_hdr + "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tTUM_A\n"
+    # MAX_AF (popmax) should win over the lower gnomAD_AF.
+    body = (
+        "20\t57484420\t.\tC\tT\t.\tPASS\t"
+        "CSQ=T|synonymous_variant|GNAS|p.Pro465%3D|0.001845|0.03174|benign\t"
+        "GT:AD:DP\t0/1:90,10:100\n"
+    )
+    vcf = tmp_path / "csq.vcf"
+    vcf.write_text(hdr + body)
+    sv = read_vcf(vcf, genome=Genome.GRCH37, assay=AssayType.TUMOR_ONLY)
+    v = sv.variants[0]
+    assert v.gene == "GNAS"
+    assert v.hgvsp == "p.Pro465%3D"
+    assert v.pop_af == pytest.approx(0.03174)  # popmax preferred over gnomAD_AF
+    assert v.clinical_significance == "benign"
+
+
+def test_csq_pop_af_falls_back_to_gnomad_when_no_max_af(tmp_path: Path) -> None:
+    csq_hdr = (
+        '##INFO=<ID=CSQ,Number=.,Type=String,Description="Format: '
+        'Allele|Consequence|SYMBOL|HGVSp|gnomAD_AF|MAX_AF|CLIN_SIG">\n'
+    )
+    hdr = _HDR + csq_hdr + "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tTUM_A\n"
+    body = "1\t100\t.\tC\tT\t.\tPASS\tCSQ=T|missense_variant|FOO|p.X|0.0021||\tGT\t0/1\n"
+    vcf = tmp_path / "csq2.vcf"
+    vcf.write_text(hdr + body)
+    v = read_vcf(vcf, genome=Genome.GRCH37, assay=AssayType.TUMOR_ONLY).variants[0]
+    assert v.pop_af == pytest.approx(0.0021)
+    assert v.clinical_significance is None
+
+
 def test_multi_sample_requires_sample_id(tmp_path: Path) -> None:
     vcf = _write(
         tmp_path / "ms.vcf",

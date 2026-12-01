@@ -5,7 +5,7 @@ patient, `clonalkin` produces a decision-support report answering: *do these two
 clonal origin (metastasis/recurrence) or are they independent primaries?*
 
 It scores shared somatic variants by how *surprising* they are (a shared rare passenger is strong
-evidence; a shared canonical hotspot is weak), and is explicit about the two things that wreck
+evidence; a shared canonical hotspot is weak), and is explicit about the two things that confound
 naive comparisons: **germline variants** (shared by every pair from one patient — dangerous in
 predisposition syndromes) and **recurrent hotspots** (arise independently often enough that "they
 both have it" is weak).
@@ -22,27 +22,17 @@ molecular pathology. Reports use the shared molpath design language.
 
 ---
 
-## Status
+## Features
 
-Active development. Build proceeds in phases (see `CLAUDE.md` §12). Currently implemented:
+- **Variant I/O & normalisation:** Reads MAF, VCF (VEP `CSQ` and SnpEff `ANN`), and optional `.seg` copy-number files, with a synthetic pair simulator (`clonalkin simulate`) for testing.
+- **Germline, CHIP, and hotspot filtering:** Separates germline/predisposition variants, flags clonal hematopoiesis (CHIP) and canonical hotspots, and weights shared somatic variants against AACR GENIE-derived background frequencies (`make-reference` or bundled fallback).
+- **Bayesian mutation scoring & power gate:** Combines an interpretable per-variant log-likelihood layer (`w_v = log(theta/f_v)`) with marginal-likelihood Bayes factor, posterior probability, verdict, and an explicit power gate for low-information pairs.
+- **Copy-number concordance channel:** Evaluates genome-wide log2 segment concordance alongside somatic mutations as a separate supporting channel.
+- **Self-contained reports:** Generates single-file offline HTML (`report.html`), structured JSON (`result.json`), and optional PDF reports via `clonalkin compare`. Example reports live under `data/examples/*/report.html`.
+- **Cohort / HPC batch mode:** Parallel, resumable, deterministic cohort processing via `clonalkin batch`.
+- **Client-side web app (`web/frontend`):** Runs the pure-Python core directly in the browser via Pyodide — no patient data is uploaded or logged.
 
-- **Phase 0–1** — skeleton, domain models, synthetic simulator; variant I/O + normalisation
-  (MAF / VCF / SEG), round-trip tested.
-- **Phase 2** — germline / somatic / CHIP / hotspot classification; GENIE-derived background
-  frequency table (`make-reference`) + bundled fallback.
-- **Phase 3** — mutation scoring: explainable `w_v = log(theta/f_v)` layer + rigorous
-  marginal-likelihood Bayes factor, posterior, verdict, and an honest power gate.
-- **Phase 4** — copy-number concordance (separate supporting channel).
-- **Phase 5** — self-contained HTML / JSON / PDF report and `clonalkin compare` end-to-end. See
-  example reports under `data/examples/*/report.html`.
-- **Phase 6** — `clonalkin batch` cohort runner (parallel, resumable, deterministic).
-- **Phase 7** — privacy-first client-side web demo (`web/frontend`): the same core runs in the
-  browser via Pyodide; nothing is uploaded or logged. Verified end-to-end (`web/verify_pyodide.mjs`).
-- **Phase 8** — validation: §13 citations verified (PubMed); calibration + known limitations in
-  `findings.md`; real-data sanity check on AACR GENIE v18 (`scripts/genie_validation.py`). The
-  numeric R `Clonality` cross-check is set up but pending an R environment.
-
-## Install (dev)
+## Install
 
 ```bash
 uv sync            # create .venv and install runtime + dev deps
@@ -55,7 +45,7 @@ uv run clonalkin --help
 # Generate a synthetic clonally-related pair (MAF + SEG) for testing
 uv run clonalkin simulate --mode related --n-shared 8 --n-private 20 --out sim/
 
-# Compare two samples → report.html + result.json (+ optional PDF)
+# Compare two samples -> report.html + result.json (+ optional PDF)
 uv run clonalkin compare \
     --sample-a sim/sample_a.maf --sample-b sim/sample_b.maf \
     --seg-a sim/sample_a.seg --seg-b sim/sample_b.seg \
@@ -80,29 +70,25 @@ external resources are fetched, so it is safe to open offline.
 
 ## Inputs
 
-- **MAF** (preferred) or **VCF** per sample — see `CLAUDE.md` §5.
-- Optional **`.seg`** copy-number files.
-- Assay metadata (`--assay`, `--genome`, panel, caller) is required and appears in every report.
+- **MAF** (preferred) or **VCF** (VEP `CSQ` / SnpEff `ANN`) per sample, with genomic coordinates, alleles, variant classification/consequence, and depth/VAF fields where available.
+- Optional **`.seg`** copy-number segmentation files (`chrom`, `loc.start`, `loc.end`, `seg.mean`).
+- Assay metadata (`--assay`, `--genome`, panel, caller) is required and recorded in every report.
 
 ## Privacy
 
-This is patient genomic data. The web demo is privacy-first (client-side only, nothing uploaded or
-logged); see `CLAUDE.md` §9.
+`clonalkin` is designed for sensitive patient genomic data. Both the CLI and the browser web app
+(`web/frontend`, running client-side via Pyodide) execute locally without uploading, logging, or
+storing sample data on external servers. Self-contained HTML reports fetch zero external assets.
 
 ## Development
 
-- `uv` for everything; Python 3.12+, src layout.
+- `uv` for dependency management; Python 3.12+, `src/` layout.
 - `polars` (tabular I/O), `numpy` (numeric core), `pydantic` v2 (models), `typer` (CLI).
-- The core (`src/clonalkin/`, excluding `web/backend` and PDF rendering) stays pure and
-  Pyodide-compatible.
-- `ruff` + `pyright` + `pytest` (+ `hypothesis`). Tests green and lint/type clean before any step
-  is "done".
+- The core (`src/clonalkin/`, excluding PDF rendering) stays pure Python and Pyodide-compatible.
+- `ruff` + `pyright` + `pytest` (+ `hypothesis`) for linting, typing, and testing.
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 uv run pytest
 ```
-
-See `CLAUDE.md` for the full specification, `logbook.md` for the chronological narrative, and
-`findings.md` for validated results and gotchas.

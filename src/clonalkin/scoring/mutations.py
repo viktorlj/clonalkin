@@ -130,6 +130,11 @@ def _row(
 ) -> EvidenceRow:
     ref = a or b
     assert ref is not None
+    pop_af = next((v.pop_af for v in (a, b) if v is not None and v.pop_af is not None), None)
+    clin = next(
+        (v.clinical_significance for v in (a, b) if v is not None and v.clinical_significance),
+        None,
+    )
     return EvidenceRow(
         key=key,
         gene=ref.gene,
@@ -140,6 +145,8 @@ def _row(
         weight=weight,
         is_hotspot=bool((a and a.is_hotspot) or (b and b.is_hotspot)),
         shared=shared,
+        pop_af=pop_af,
+        clinical_significance=clin,
     )
 
 

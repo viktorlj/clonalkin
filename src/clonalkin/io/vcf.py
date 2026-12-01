@@ -45,26 +45,70 @@ def _parse_ann(info: str, alt: str) -> tuple[str | None, str | None, str | None]
     return None, None, None
 
 
-def _parse_csq(info: str, alt: str, csq_fields: list[str]) -> tuple[str | None, str | None]:
-    """Parse a VEP ``CSQ=`` entry using the field order from the header."""
-    try:
-        sym_i = csq_fields.index("SYMBOL")
-    except ValueError:
-        sym_i = -1
-    hgvsp_i = csq_fields.index("HGVSp") if "HGVSp" in csq_fields else -1
+# VEP CSQ population-AF subfields, in preference order: popmax (MAX_AF) before the
+# overall gnomAD frequency, so a variant common in any one population is still caught
+# by the tumour-only germline filter (§3.1).
+_CSQ_POP_AF_FIELDS = ("MAX_AF", "gnomAD_AF", "gnomADe_AF", "gnomADg_AF", "AF")
+
+
+def _csq_get(parts: list[str], i: int) -> str | None:
+    return parts[i] or None if 0 <= i < len(parts) else None
+
+
+def _csq_float(token: str | None) -> float | None:
+    """Parse a CSQ AF subfield to a float in [0, 1]; ``None`` if absent/out of range."""
+    if not token:
+        return None
+    # Multiple values (e.g. "0.01&0.02") can occur; take the maximum.
+    best: float | None = None
+    for part in token.replace("&", ",").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            f = float(part)
+        except ValueError:
+            continue
+        if 0.0 <= f <= 1.0 and (best is None or f > best):
+            best = f
+    return best
+
+
+class _CsqLayout:
+    """Resolved column indices for the VEP CSQ field order declared in the header."""
+
+    def __init__(self, csq_fields: list[str]) -> None:
+        def idx(name: str) -> int:
+            return csq_fields.index(name) if name in csq_fields else -1
+
+        self.sym = idx("SYMBOL")
+        self.hgvsp = idx("HGVSp")
+        self.clin = idx("CLIN_SIG")
+        self.pop_af = [i for i in (idx(f) for f in _CSQ_POP_AF_FIELDS) if i >= 0]
+
+
+def _parse_csq(
+    info: str, alt: str, layout: _CsqLayout
+) -> tuple[str | None, str | None, float | None, str | None]:
+    """Parse a VEP ``CSQ=`` entry → (gene, hgvsp, pop_af, clin_sig)."""
     for field in info.split(";"):
         if not field.startswith("CSQ="):
             continue
         annotations = field[4:].split(",")
         chosen = next((a for a in annotations if a.split("|", 1)[0] == alt), annotations[0])
         parts = chosen.split("|")
-        gene = parts[sym_i] or None if 0 <= sym_i < len(parts) else None
-        hgvsp = parts[hgvsp_i] or None if 0 <= hgvsp_i < len(parts) else None
+        gene = _csq_get(parts, layout.sym)
+        hgvsp = _csq_get(parts, layout.hgvsp)
         # VEP HGVSp is often "ENSP..:p.Xxx"; keep the protein-change tail.
         if hgvsp and ":" in hgvsp:
             hgvsp = hgvsp.split(":", 1)[1]
-        return gene, hgvsp
-    return None, None
+        pop_af = next(
+            (f for i in layout.pop_af if (f := _csq_float(_csq_get(parts, i))) is not None),
+            None,
+        )
+        clin_sig = _csq_get(parts, layout.clin)
+        return gene, hgvsp, pop_af, clin_sig
+    return None, None, None, None
 
 
 def _opt_int(token: str) -> int | None:
@@ -94,14 +138,14 @@ def read_vcf(
     """
     lines = Path(path).read_text().splitlines()
     samples: list[str] = []
-    csq_fields: list[str] = []
+    csq_layout: _CsqLayout | None = None
     data_lines: list[str] = []
 
     for line in lines:
         if line.startswith("##"):
             if "ID=CSQ" in line and "Format:" in line:
                 fmt = line.split("Format:", 1)[1].strip().rstrip('">')
-                csq_fields = fmt.split("|")
+                csq_layout = _CsqLayout(fmt.split("|"))
         elif line.startswith("#CHROM"):
             samples = line.rstrip("\n").split("\t")[9:]
         elif line.strip():
@@ -159,8 +203,12 @@ def read_vcf(
             depth = None if depth is not None and depth < 0 else depth
 
             gene, hgvsp, effect = _parse_ann(info, alt)
-            if gene is None and csq_fields:
-                gene, hgvsp = _parse_csq(info, alt, csq_fields)
+            pop_af: float | None = None
+            clin_sig: str | None = None
+            if csq_layout is not None:
+                csq_gene, csq_hgvsp, pop_af, clin_sig = _parse_csq(info, alt, csq_layout)
+                if gene is None:  # CSQ is the annotation source when ANN is absent
+                    gene, hgvsp = csq_gene, csq_hgvsp
 
             variants.append(
                 Variant(
@@ -175,6 +223,8 @@ def read_vcf(
                     t_depth=depth,
                     t_ref_count=ref_count,
                     t_alt_count=alt_count,
+                    pop_af=pop_af,
+                    clinical_significance=clin_sig,
                 )
             )
 
